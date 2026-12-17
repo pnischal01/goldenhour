@@ -1,0 +1,245 @@
+import { Hospital, Incident, IncidentEvent, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
+import { AppError } from '../utils/errors.js';
+import { getPopulatedIncident, logIncidentEvent } from './dispatchService.js';
+import { getNotifier } from '../realtime/bus.js';
+
+export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severity = 'HIGH' }) {
+  const hospitals = await Hospital.aggregate([
+    {
+      $geoNear: {
+        near: { type: 'Point', coordinates: [lng, lat] },
+        distanceField: 'distanceMeters',
+        spherical: true,
+      },
+    },
+  ]);
+
+  const needsIcu = severity === 'CRITICAL' || ['CARDIAC', 'STROKE'].includes(emergencyType);
+
+  const scored = hospitals.map((h) => {
+    const distanceKm = Number((h.distanceMeters / 1000).toFixed(2));
+    const specialtyMatch = Array.isArray(h.specialties) && h.specialties.includes(emergencyType);
+    const hasRelevantBed = needsIcu ? h.freeIcuBeds > 0 || h.freeBeds > 0 : h.freeBeds > 0;
+    const isReady = Boolean(h.acceptingPatients) && hasRelevantBed;
+
+    // Higher score is better: readiness + specialty + beds - distance penalty
+    let score = 0;
+    if (isReady) score += 1000;
+    if (specialtyMatch) score += 150;
+    score += Math.min(h.freeBeds, 30) * 2;
+    score += Math.min(h.freeIcuBeds, 15) * (needsIcu ? 8 : 3);
+    score -= distanceKm * 18;
+
+    return {
+      ...h,
+      distanceKm,
+      specialtyMatch,
+      isReady,
+      score: Number(score.toFixed(1)),
+    };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+export async function requestHospitalBed({ incidentId, hospitalId, bedType = 'REGULAR', actor }) {
+  const incident = await Incident.findById(incidentId);
+  if (!incident) {
+    throw new AppError('Incident not found', 404, 'INCIDENT_NOT_FOUND');
+  }
+
+  if (!['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status)) {
+    throw new AppError(
+      `Cannot request hospital while incident is ${incident.status}`,
+      409,
+      'INVALID_STATE'
+    );
+  }
+
+  const isAssignedDriver =
+    actor.role === 'driver' &&
+    actor.ambulanceId &&
+    incident.assignedAmbulanceId?.toString() === actor.ambulanceId.toString();
+  if (!isAssignedDriver && actor.role !== 'admin') {
+    throw new AppError('Only the assigned driver or admin can request a hospital', 403, 'FORBIDDEN');
+  }
+
+  if (incident.hospitalStatus === 'ACCEPTED') {
+    throw new AppError('Incident already has an accepted hospital', 409, 'HOSPITAL_ALREADY_ASSIGNED');
+  }
+
+  const hospital = await Hospital.findById(hospitalId);
+  if (!hospital) {
+    throw new AppError('Hospital not found', 404, 'HOSPITAL_NOT_FOUND');
+  }
+  if (!hospital.acceptingPatients) {
+    throw new AppError('Hospital is not currently accepting patients', 409, 'HOSPITAL_NOT_ACCEPTING');
+  }
+
+  const bedCount = bedType === 'ICU' ? hospital.freeIcuBeds : hospital.freeBeds;
+  if (bedCount <= 0) {
+    throw new AppError(`Hospital has no free ${bedType} beds`, 409, 'NO_BEDS_AVAILABLE');
+  }
+
+  const updated = await Incident.findOneAndUpdate(
+    {
+      _id: incidentId,
+      hospitalStatus: { $in: ['NONE', 'DECLINED', 'REQUESTED'] },
+    },
+    {
+      $set: {
+        hospitalStatus: 'REQUESTED',
+        requestedHospitalId: hospital._id,
+        bedReservedType: bedType,
+      },
+    },
+    { new: true }
+  );
+
+  await logIncidentEvent({
+    incidentId: updated._id,
+    eventType: 'HOSPITAL_REQUESTED',
+    actorId: actor._id,
+    actorRole: actor.role,
+    metadata: {
+      hospitalId: hospital._id.toString(),
+      hospitalName: hospital.name,
+      bedType,
+    },
+  });
+
+  const populated = await getPopulatedIncident(updated._id);
+  getNotifier().emitHospitalRequest(hospital._id.toString(), populated);
+  getNotifier().emitIncidentUpdate(populated);
+  return populated;
+}
+
+export async function respondToHospitalRequest({ incidentId, decision, actor }) {
+  if (!actor.hospitalId) {
+    throw new AppError('User is not linked to a hospital', 403, 'NO_HOSPITAL_LINKED');
+  }
+
+  const incident = await Incident.findById(incidentId);
+  if (!incident) {
+    throw new AppError('Incident not found', 404, 'INCIDENT_NOT_FOUND');
+  }
+
+  if (
+    !incident.requestedHospitalId ||
+    incident.requestedHospitalId.toString() !== actor.hospitalId.toString()
+  ) {
+    throw new AppError('This incident was not requested at your hospital', 403, 'FORBIDDEN');
+  }
+
+  if (incident.hospitalStatus !== 'REQUESTED') {
+    throw new AppError('No pending hospital request for this incident', 409, 'REQUEST_NOT_PENDING');
+  }
+
+  if (!ACTIVE_INCIDENT_STATUSES.includes(incident.status)) {
+    throw new AppError('Incident is no longer active', 409, 'INCIDENT_INACTIVE');
+  }
+
+  if (decision === 'DECLINE') {
+    const declined = await Incident.findOneAndUpdate(
+      {
+        _id: incident._id,
+        hospitalStatus: 'REQUESTED',
+        requestedHospitalId: actor.hospitalId,
+      },
+      {
+        $set: {
+          hospitalStatus: 'DECLINED',
+          requestedHospitalId: null,
+          bedReservedType: 'NONE',
+        },
+        $addToSet: { declinedHospitalIds: actor.hospitalId },
+      },
+      { new: true }
+    );
+
+    if (!declined) {
+      throw new AppError('Request already processed', 409, 'REQUEST_NOT_PENDING');
+    }
+
+    await logIncidentEvent({
+      incidentId: declined._id,
+      eventType: 'HOSPITAL_DECLINED',
+      actorId: actor._id,
+      actorRole: actor.role,
+      metadata: { hospitalId: actor.hospitalId.toString() },
+    });
+
+    const populated = await getPopulatedIncident(declined._id);
+    getNotifier().emitIncidentUpdate(populated);
+    getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: declined._id.toString() });
+    return populated;
+  }
+
+  // ACCEPT: Atomic bed reservation with $gt: 0 guard to prevent overbooking under race conditions
+  const bedType = incident.bedReservedType === 'ICU' ? 'ICU' : 'REGULAR';
+  const bedField = bedType === 'ICU' ? 'freeIcuBeds' : 'freeBeds';
+
+  const reservedHospital = await Hospital.findOneAndUpdate(
+    {
+      _id: actor.hospitalId,
+      acceptingPatients: true,
+      [bedField]: { $gt: 0 },
+    },
+    {
+      $inc: { [bedField]: -1 },
+    },
+    { new: true }
+  );
+
+  if (!reservedHospital) {
+    throw new AppError(
+      `Cannot accept: no free ${bedType} beds remaining or hospital closed`,
+      409,
+      'NO_BEDS_AVAILABLE'
+    );
+  }
+
+  const acceptedIncident = await Incident.findOneAndUpdate(
+    {
+      _id: incident._id,
+      hospitalStatus: 'REQUESTED',
+      requestedHospitalId: actor.hospitalId,
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
+    },
+    {
+      $set: {
+        hospitalStatus: 'ACCEPTED',
+        assignedHospitalId: actor.hospitalId,
+        requestedHospitalId: null,
+        bedReservedType: bedType,
+      },
+    },
+    { new: true }
+  );
+
+  if (!acceptedIncident) {
+    // Compensating rollback so capacity is never leaked
+    await Hospital.findByIdAndUpdate(actor.hospitalId, {
+      $inc: { [bedField]: 1 },
+    });
+    throw new AppError('Incident request was cancelled or handled concurrently', 409, 'REQUEST_NOT_PENDING');
+  }
+
+  await logIncidentEvent({
+    incidentId: acceptedIncident._id,
+    eventType: 'HOSPITAL_ACCEPTED',
+    actorId: actor._id,
+    actorRole: actor.role,
+    metadata: {
+      hospitalId: actor.hospitalId.toString(),
+      hospitalName: reservedHospital.name,
+      bedType,
+    },
+  });
+
+  const populated = await getPopulatedIncident(acceptedIncident._id);
+  getNotifier().emitIncidentUpdate(populated);
+  getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: acceptedIncident._id.toString() });
+  return populated;
+}

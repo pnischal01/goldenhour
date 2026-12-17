@@ -21,6 +21,10 @@ import {
   getPopulatedIncident,
   estimateEtaMinutes,
 } from '../services/dispatchService.js';
+import {
+  requestHospitalBed,
+  respondToHospitalRequest,
+} from '../services/hospitalService.js';
 import { env } from '../config/env.js';
 
 const router = express.Router();
@@ -49,6 +53,15 @@ const createSosSchema = z.object({
 
 const statusUpdateSchema = z.object({
   status: z.enum(INCIDENT_STATUSES),
+});
+
+const hospitalRequestSchema = z.object({
+  hospitalId: z.string().min(1),
+  bedType: z.enum(['REGULAR', 'ICU']).optional().default('REGULAR'),
+});
+
+const hospitalRespondSchema = z.object({
+  decision: z.enum(['ACCEPT', 'DECLINE']),
 });
 
 function computeIncidentEta(incident) {
@@ -223,6 +236,45 @@ router.patch(
         incident,
         eta: computeIncidentEta(incident),
       });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/:id/hospital-request',
+  requireAuth,
+  requireRole('driver', 'admin'),
+  validateBody(hospitalRequestSchema),
+  async (req, res, next) => {
+    try {
+      const incident = await requestHospitalBed({
+        incidentId: req.params.id,
+        hospitalId: req.validatedBody.hospitalId,
+        bedType: req.validatedBody.bedType,
+        actor: req.user,
+      });
+      return res.json({ incident });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/:id/hospital-respond',
+  requireAuth,
+  requireRole('hospital'),
+  validateBody(hospitalRespondSchema),
+  async (req, res, next) => {
+    try {
+      const incident = await respondToHospitalRequest({
+        incidentId: req.params.id,
+        decision: req.validatedBody.decision,
+        actor: req.user,
+      });
+      return res.json({ incident });
     } catch (err) {
       return next(err);
     }

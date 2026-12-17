@@ -5,6 +5,7 @@ import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { RequesterPage } from './pages/RequesterPage.jsx';
 import { DriverPage } from './pages/DriverPage.jsx';
+import { HospitalPage } from './pages/HospitalPage.jsx';
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -73,7 +74,7 @@ export function App() {
               path="/hospital"
               element={
                 <ProtectedRoute allowedRoles={['hospital']}>
-                  <RolePlaceholder title="Hospital Readiness Console" role="hospital" />
+                  <HospitalPage />
                 </ProtectedRoute>
               }
             />
