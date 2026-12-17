@@ -1,7 +1,13 @@
 import { Server } from 'socket.io';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { authenticateToken, COOKIE_NAME, parseCookieHeader } from '../middleware/auth.js';
+import {
+  authenticateToken,
+  authenticateGuestToken,
+  COOKIE_NAME,
+  GUEST_COOKIE_NAME,
+  parseCookieHeader,
+} from '../middleware/auth.js';
 import { Ambulance, Incident, IncidentEvent, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
 import { canAccessIncident, sanitizeIncidentForUser } from '../utils/authorization.js';
 import { computeIncidentEta, estimateEtaMinutes, getPopulatedIncident } from '../services/dispatchService.js';
@@ -38,11 +44,17 @@ export function attachSocketServer(httpServer) {
       const cookies = parseCookieHeader(socket.handshake.headers.cookie || '');
       const token = cookies[COOKIE_NAME];
       const user = await authenticateToken(token);
-      if (!user) {
-        return next(new Error('UNAUTHORIZED'));
+      if (user) {
+        socket.user = user;
+        return next();
       }
-      socket.user = user;
-      return next();
+      const guestToken = cookies[GUEST_COOKIE_NAME] || socket.handshake.auth?.guestToken;
+      const guestUser = authenticateGuestToken(guestToken);
+      if (guestUser) {
+        socket.user = guestUser;
+        return next();
+      }
+      return next(new Error('UNAUTHORIZED'));
     } catch {
       return next(new Error('UNAUTHORIZED'));
     }
@@ -62,6 +74,12 @@ export function attachSocketServer(httpServer) {
         incident: roomIncident,
         eta,
       });
+      if (incident.isGuest) {
+        io.to(`guest:${incident._id.toString()}`).emit('incident:updated', {
+          incident,
+          eta,
+        });
+      }
       if (incident.requesterId) {
         const reqId = incident.requesterId._id
           ? incident.requesterId._id.toString()
@@ -93,7 +111,12 @@ export function attachSocketServer(httpServer) {
 
   io.on('connection', (socket) => {
     const user = socket.user;
-    socket.join(`user:${user._id.toString()}`);
+    if (user.role === 'guest') {
+      socket.join(`guest:${user.guestIncidentId}`);
+      socket.join(`incident:${user.guestIncidentId}`);
+    } else {
+      socket.join(`user:${user._id.toString()}`);
+    }
 
     if (user.role === 'driver' && user.ambulanceId) {
       socket.join(`driver:${user.ambulanceId.toString()}`);
@@ -146,7 +169,9 @@ export function attachSocketServer(httpServer) {
     socket.on('sync:active', async (_payload, ack) => {
       try {
         let query = null;
-        if (user.role === 'requester') {
+        if (user.role === 'guest') {
+          query = { _id: user.guestIncidentId };
+        } else if (user.role === 'requester') {
           query = { requesterId: user._id, status: { $in: ACTIVE_INCIDENT_STATUSES } };
         } else if (user.role === 'driver' && user.ambulanceId) {
           query = {

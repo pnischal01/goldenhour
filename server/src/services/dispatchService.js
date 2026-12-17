@@ -160,7 +160,9 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
  * and immediately attempts to offer the nearest available ambulance.
  */
 export async function createSosIncident({
-  requesterId,
+  requesterId = null,
+  isGuest = false,
+  guestKeyHash = null,
   lng,
   lat,
   emergencyType,
@@ -170,18 +172,36 @@ export async function createSosIncident({
   patientDetails = null,
   offerTimeoutMs = env.offerTimeoutMs,
 }) {
-  const existingActive = await Incident.findOne({
-    requesterId,
-    status: { $in: ACTIVE_INCIDENT_STATUSES },
-  });
+  if (isGuest) {
+    if (!guestKeyHash) {
+      throw new AppError('Guest identifier missing', 400, 'VALIDATION_ERROR');
+    }
+    const existingGuest = await Incident.findOne({
+      guestKeyHash,
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
+    });
+    if (existingGuest) {
+      throw new AppError(
+        'An active guest SOS is already in progress for this device/location',
+        409,
+        'ACTIVE_INCIDENT_EXISTS',
+        { activeIncidentId: existingGuest._id.toString() }
+      );
+    }
+  } else {
+    const existingActive = await Incident.findOne({
+      requesterId,
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
+    });
 
-  if (existingActive) {
-    throw new AppError(
-      'You already have an active emergency incident in progress',
-      409,
-      'ACTIVE_INCIDENT_EXISTS',
-      { activeIncidentId: existingActive._id.toString() }
-    );
+    if (existingActive) {
+      throw new AppError(
+        'You already have an active emergency incident in progress',
+        409,
+        'ACTIVE_INCIDENT_EXISTS',
+        { activeIncidentId: existingActive._id.toString() }
+      );
+    }
   }
 
   const normalizedPatient = patientDetails
@@ -195,7 +215,9 @@ export async function createSosIncident({
   let incident;
   try {
     incident = await Incident.create({
-      requesterId,
+      requesterId: isGuest ? null : requesterId,
+      isGuest: Boolean(isGuest),
+      guestKeyHash: isGuest ? guestKeyHash : null,
       emergencyType,
       severity,
       priorityRank: SEVERITY_PRIORITY[severity] || 2,
@@ -222,12 +244,12 @@ export async function createSosIncident({
 
   await logIncidentEvent({
     incidentId: incident._id,
-    eventType: 'INCIDENT_CREATED',
+    eventType: isGuest ? 'GUEST_INCIDENT_CREATED' : 'INCIDENT_CREATED',
     fromStatus: null,
     toStatus: 'REQUESTED',
-    actorId: requesterId,
-    actorRole: 'requester',
-    metadata: { emergencyType, severity, coordinates: [lng, lat] },
+    actorId: isGuest ? null : requesterId,
+    actorRole: isGuest ? 'guest' : 'requester',
+    metadata: { emergencyType, severity, coordinates: [lng, lat], isGuest: Boolean(isGuest) },
   });
 
   return offerNearestAmbulance(incident._id, { offerTimeoutMs });
@@ -450,8 +472,11 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
   }
 
   if (nextStatus === 'CANCELLED') {
-    const isOwner = incident.requesterId.toString() === actor._id.toString();
-    if (!isOwner && actor.role !== 'admin') {
+    const isGuestOwner =
+      actor.role === 'guest' && incident._id.toString() === actor.guestIncidentId;
+    const isOwner =
+      incident.requesterId && incident.requesterId.toString() === actor._id?.toString();
+    if (!isOwner && !isGuestOwner && actor.role !== 'admin') {
       throw new AppError('Only the incident requester or admin can cancel', 403, 'FORBIDDEN');
     }
   } else if (['ARRIVED', 'TRANSPORTING', 'HANDED_OVER'].includes(nextStatus)) {
@@ -524,7 +549,7 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
     eventType: 'STATUS_CHANGE',
     fromStatus: incident.status,
     toStatus: nextStatus,
-    actorId: actor._id,
+    actorId: actor.role === 'guest' ? null : actor._id,
     actorRole: actor.role,
   });
 

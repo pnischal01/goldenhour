@@ -53,7 +53,16 @@ const incidentSchema = new mongoose.Schema(
     requesterId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
+      default: null,
+    },
+    isGuest: {
+      type: Boolean,
+      default: false,
+    },
+    guestKeyHash: {
+      type: String,
+      default: null,
     },
     emergencyType: {
       type: String,
@@ -205,7 +214,20 @@ incidentSchema.index(
   { requesterId: 1 },
   {
     unique: true,
-    partialFilterExpression: { status: { $in: ACTIVE_INCIDENT_STATUSES } },
+    partialFilterExpression: {
+      requesterId: { $type: 'objectId' },
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
+    },
+  }
+);
+incidentSchema.index(
+  { guestKeyHash: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      guestKeyHash: { $type: 'string' },
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
+    },
   }
 );
 

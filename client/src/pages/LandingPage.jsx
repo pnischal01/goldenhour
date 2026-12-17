@@ -165,17 +165,23 @@ export function LandingPage() {
             ) : (
               <>
                 <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition duration-300"
+                  to="/guest-sos"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-bold shadow-md shadow-red-600/25 hover:scale-105 hover:shadow-lg transition duration-300"
                 >
                   <Siren className="w-4 h-4" aria-hidden="true" />
-                  <span>Request Emergency Help (Sign Up)</span>
+                  <span>Emergency Guest SOS</span>
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition duration-300"
+                >
+                  <span>Sign Up</span>
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition duration-300"
+                  className="inline-flex items-center gap-2 border border-gray-300 dark:border-slate-700 text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-800 px-5 py-3 rounded-xl font-semibold transition duration-300"
                 >
-                  <span>Sign In to Console</span>
+                  <span>Sign In</span>
                 </Link>
                 <a
                   href="#workflow"

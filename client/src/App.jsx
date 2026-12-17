@@ -19,6 +19,9 @@ const HospitalPage = lazy(() =>
 const AdminPage = lazy(() =>
   import('./pages/AdminPage.jsx').then((m) => ({ default: m.AdminPage }))
 );
+const GuestSosPage = lazy(() =>
+  import('./pages/GuestSosPage.jsx').then((m) => ({ default: m.GuestSosPage }))
+);
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -62,6 +65,7 @@ export function App() {
             >
             <Routes>
               <Route path="/" element={<LandingPage />} />
+              <Route path="/guest-sos" element={<GuestSosPage />} />
               <Route path="/dashboard" element={<HomeRedirect />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />

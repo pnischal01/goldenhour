@@ -12,7 +12,7 @@ import {
   CONSCIOUSNESS_LEVELS,
   BREATHING_STATUSES,
 } from '../models/index.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireAuthOrGuest, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
 import { canAccessIncident, sanitizeIncidentForUser } from '../utils/authorization.js';
@@ -173,7 +173,7 @@ router.get('/active', requireAuth, async (req, res, next) => {
   }
 });
 
-router.get('/:id', requireAuth, async (req, res, next) => {
+router.get('/:id', requireAuthOrGuest, async (req, res, next) => {
   try {
     const incident = await getPopulatedIncident(req.params.id);
     if (!incident) {
@@ -222,8 +222,8 @@ router.post('/:id/decline', requireAuth, requireRole('driver'), async (req, res,
 
 router.patch(
   '/:id/status',
-  requireAuth,
-  requireRole('driver', 'requester', 'admin'),
+  requireAuthOrGuest,
+  requireRole('driver', 'requester', 'admin', 'guest'),
   validateBody(statusUpdateSchema),
   async (req, res, next) => {
     try {
