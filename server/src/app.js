@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.js';
 import incidentRoutes from './routes/incidents.js';
 import ambulanceRoutes from './routes/ambulances.js';
 import hospitalRoutes from './routes/hospitals.js';
+import adminRoutes from './routes/admin.js';
 import { notFoundHandler } from './utils/errors.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -44,6 +45,7 @@ export function createApp() {
   app.use('/api/incidents', incidentRoutes);
   app.use('/api/ambulances', ambulanceRoutes);
   app.use('/api/hospitals', hospitalRoutes);
+  app.use('/api/admin', adminRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

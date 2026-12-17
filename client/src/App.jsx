@@ -6,6 +6,7 @@ import { RegisterPage } from './pages/RegisterPage.jsx';
 import { RequesterPage } from './pages/RequesterPage.jsx';
 import { DriverPage } from './pages/DriverPage.jsx';
 import { HospitalPage } from './pages/HospitalPage.jsx';
+import { AdminPage } from './pages/AdminPage.jsx';
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -82,7 +83,7 @@ export function App() {
               path="/admin"
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
-                  <RolePlaceholder title="Admin Analytics Console" role="admin" />
+                  <AdminPage />
                 </ProtectedRoute>
               }
             />
