@@ -101,11 +101,21 @@ async function run() {
     const { ctx: hospCtx, page: hospPage } = await createRolePage();
     const { ctx: adminCtx, page: adminPage } = await createRolePage();
 
-    // 0. Verify common landing page renders at '/' before sign-up/login
+    // 0. Verify common landing page renders at '/' in light theme and theme toggle works
     await reqPage.goto(CLIENT_URL, { waitUntil: 'networkidle' });
     await reqPage.waitForSelector('text=Every Second Matters.');
     await reqPage.waitForSelector('text=How It Works');
-    console.log('[e2e] Common landing page verified at /');
+    const initiallyDark = await reqPage.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+    assert.equal(initiallyDark, false, 'Expected light theme by default');
+    await reqPage.click('button[aria-label="Switch to dark theme"]');
+    const toggledDark = await reqPage.evaluate(() =>
+      document.documentElement.classList.contains('dark')
+    );
+    assert.equal(toggledDark, true, 'Expected dark theme after clicking toggle');
+    await reqPage.click('button[aria-label="Switch to light theme"]');
+    console.log('[e2e] Common landing page & light/dark toggle verified at /');
 
     // 1. Requester logs in & triggers SOS
     await loginInPage(reqPage, 'requester@goldenhour.demo', DEMO_PASSWORD);

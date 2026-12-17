@@ -89,18 +89,22 @@ export function HospitalPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-slate-400">Loading hospital readiness console...</div>;
+    return (
+      <div className="py-16 text-center text-gray-500 dark:text-slate-400">
+        Loading hospital readiness console...
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Building2 className="w-6 h-6 text-emerald-400" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Building2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>{hospital?.name || 'Hospital Readiness Console'}</span>
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-gray-600 dark:text-slate-400">
             {hospital?.address} • Specialties: {hospital?.specialties?.join(', ')}
           </p>
         </div>
@@ -108,7 +112,7 @@ export function HospitalPage() {
         <button
           type="button"
           onClick={loadData}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-100 text-xs font-medium text-gray-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Refresh</span>
@@ -116,7 +120,7 @@ export function HospitalPage() {
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-300 text-sm flex items-center gap-2">
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300 text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -125,15 +129,15 @@ export function HospitalPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         <form
           onSubmit={handleSaveCapacity}
-          className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4"
+          className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4"
         >
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            <BedDouble className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+            <BedDouble className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             <span>Live Bed Capacity</span>
           </h2>
 
           <div>
-            <label htmlFor="free-beds" className="block text-sm font-medium text-slate-300 mb-1">
+            <label htmlFor="free-beds" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
               Free Regular Beds (max {hospital?.totalBeds ?? 0})
             </label>
             <input
@@ -143,12 +147,12 @@ export function HospitalPage() {
               max={hospital?.totalBeds ?? 100}
               value={freeBeds}
               onChange={(e) => setFreeBeds(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
             />
           </div>
 
           <div>
-            <label htmlFor="free-icu" className="block text-sm font-medium text-slate-300 mb-1">
+            <label htmlFor="free-icu" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
               Free ICU Beds (max {hospital?.totalIcuBeds ?? 0})
             </label>
             <input
@@ -158,16 +162,16 @@ export function HospitalPage() {
               max={hospital?.totalIcuBeds ?? 100}
               value={freeIcuBeds}
               onChange={(e) => setFreeIcuBeds(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-2.5 text-sm text-gray-700 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={accepting}
               onChange={(e) => setAccepting(e.target.checked)}
-              className="rounded border-slate-700 bg-slate-950 text-emerald-500"
+              className="rounded border-gray-300 bg-white dark:border-slate-700 dark:bg-slate-950 text-emerald-600"
             />
             <span>Accepting incoming ambulances</span>
           </label>
@@ -175,17 +179,17 @@ export function HospitalPage() {
           <button
             type="submit"
             disabled={savingCap}
-            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-sm transition"
+            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-sm transition"
           >
             {savingCap ? 'Saving...' : 'Update Capacity'}
           </button>
         </form>
 
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">Incoming &amp; Assigned Transfers</h2>
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Incoming &amp; Assigned Transfers</h2>
 
           {incidents.length === 0 ? (
-            <div className="py-12 text-center text-slate-500 text-sm">
+            <div className="py-12 text-center text-gray-500 dark:text-slate-500 text-sm">
               No pending transfer requests or inbound ambulances.
             </div>
           ) : (
@@ -193,19 +197,19 @@ export function HospitalPage() {
               {incidents.map((inc) => (
                 <div
                   key={inc._id}
-                  className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-4"
+                  className="p-4 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white">{inc.emergencyType}</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{inc.emergencyType}</span>
                       <StatusBadge status={inc.status} />
-                      <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                      <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 dark:bg-slate-800 dark:text-slate-300">
                         {inc.bedReservedType} BED
                       </span>
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-gray-600 dark:text-slate-400">
                       Severity: {inc.severity} • Unit: {inc.assignedAmbulanceId?.callSign || 'Assigned'} •{' '}
-                      Hospital Status: <strong className="text-slate-200">{inc.hospitalStatus}</strong>
+                      Hospital Status: <strong className="text-gray-900 dark:text-slate-200">{inc.hospitalStatus}</strong>
                     </div>
                   </div>
 
@@ -214,7 +218,7 @@ export function HospitalPage() {
                       <button
                         type="button"
                         onClick={() => handleRespond(inc._id, 'ACCEPT')}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1"
+                        className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Accept &amp; Reserve Bed
@@ -222,7 +226,7 @@ export function HospitalPage() {
                       <button
                         type="button"
                         onClick={() => handleRespond(inc._id, 'DECLINE')}
-                        className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-red-900 text-slate-200 text-xs font-semibold flex items-center gap-1"
+                        className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-red-100 text-gray-800 hover:text-red-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-red-900 dark:text-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1"
                       >
                         <X className="w-4 h-4" />
                         Decline

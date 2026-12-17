@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import App from './App.jsx';
 
 vi.mock('leaflet', () => {
@@ -28,6 +28,8 @@ vi.mock('leaflet', () => {
 
 describe('GoldenHour Client App', () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    document.documentElement.classList.remove('dark');
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 401,
@@ -36,13 +38,23 @@ describe('GoldenHour Client App', () => {
     });
   });
 
-  it('renders simulation disclaimer and landing page at root route', async () => {
+  it('renders light theme by default, landing page at root, and toggles to dark mode', async () => {
     render(<App />);
     expect(screen.getByText(/SIMULATION PROTOTYPE ONLY/i)).toBeTruthy();
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
     await waitFor(() => {
       expect(screen.getByText(/Every Second Matters/i)).toBeTruthy();
       expect(screen.getByText(/How It Works/i)).toBeTruthy();
       expect(screen.getByText(/Four Coordinated User Roles/i)).toBeTruthy();
     });
+
+    const toggleBtn = screen.getByRole('button', { name: /Switch to dark theme/i });
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    const toggleBackBtn = screen.getByRole('button', { name: /Switch to light theme/i });
+    fireEvent.click(toggleBackBtn);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 });

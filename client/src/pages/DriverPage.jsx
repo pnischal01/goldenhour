@@ -111,7 +111,6 @@ export function DriverPage() {
     }
   }, []);
 
-  // Driver route simulator stepping toward incident (ASSIGNED) or hospital (TRANSPORTING)
   useEffect(() => {
     if (!simulating || !ambulance?.location?.coordinates || !incident) {
       if (simTimerRef.current) clearInterval(simTimerRef.current);
@@ -243,19 +242,23 @@ export function DriverPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-slate-400">Loading driver console...</div>;
+    return (
+      <div className="py-16 text-center text-gray-500 dark:text-slate-400">
+        Loading driver console...
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Truck className="w-6 h-6 text-cyan-400" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Truck className="w-6 h-6 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
             <span>Driver Console — {ambulance?.callSign || 'Unassigned'}</span>
           </h1>
-          <p className="text-sm text-slate-400">
-            Unit status: <strong className="text-slate-200">{ambulance?.status}</strong> •{' '}
+          <p className="text-sm text-gray-600 dark:text-slate-400">
+            Unit status: <strong className="text-gray-900 dark:text-slate-200">{ambulance?.status}</strong> •{' '}
             {ambulance?.vehicleType}
           </p>
         </div>
@@ -264,7 +267,7 @@ export function DriverPage() {
           <button
             type="button"
             onClick={toggleAvailability}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200"
+            className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 text-xs font-semibold dark:text-slate-200"
           >
             Switch to {ambulance.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE'}
           </button>
@@ -272,7 +275,7 @@ export function DriverPage() {
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-300 text-sm flex items-center gap-2">
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300 text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -281,39 +284,39 @@ export function DriverPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1 space-y-4">
           {!incident ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
-              <p className="text-slate-200 font-semibold">Standby — No Active Dispatch</p>
-              <p className="text-xs text-slate-400">
+            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm text-center space-y-2">
+              <p className="text-gray-900 dark:text-slate-200 font-semibold">Standby — No Active Dispatch</p>
+              <p className="text-xs text-gray-600 dark:text-slate-400">
                 Stay AVAILABLE to receive nearest SOS dispatch offers (20s response window).
               </p>
             </div>
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-slate-400">Dispatch Task</span>
+                <span className="text-xs uppercase tracking-wider text-gray-500 dark:text-slate-400">Dispatch Task</span>
                 <StatusBadge status={incident.status} />
               </div>
 
               <div>
-                <div className="text-lg font-bold text-white">{incident.emergencyType}</div>
-                <div className="text-xs text-slate-400">
+                <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
+                <div className="text-xs text-gray-600 dark:text-slate-400">
                   Severity: {incident.severity} • {incident.address || 'Pinned Coordinates'}
                 </div>
-                {incident.notes && <p className="text-xs text-slate-300 mt-1">{incident.notes}</p>}
+                {incident.notes && <p className="text-xs text-gray-700 dark:text-slate-300 mt-1">{incident.notes}</p>}
               </div>
 
-              {eta && <div className="text-xs text-cyan-300">{eta.label}</div>}
+              {eta && <div className="text-xs text-cyan-700 dark:text-cyan-300">{eta.label}</div>}
 
               {incident.status === 'OFFERED' && (
-                <div className="p-4 rounded-xl bg-orange-500/10 border border-orange-500/40 space-y-3">
-                  <div className="text-sm font-semibold text-orange-200">
+                <div className="p-4 rounded-xl bg-orange-50 border border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/40 space-y-3">
+                  <div className="text-sm font-semibold text-orange-900 dark:text-orange-200">
                     Incoming SOS Offer ({secondsLeft ?? 20}s remaining)
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={handleAccept}
-                      className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-1"
+                      className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-1"
                     >
                       <CheckCircle2 className="w-4 h-4" />
                       Accept
@@ -321,7 +324,7 @@ export function DriverPage() {
                     <button
                       type="button"
                       onClick={handleDecline}
-                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-red-900 text-slate-200 text-sm font-semibold flex items-center justify-center gap-1"
+                      className="py-2 px-3 rounded-xl bg-gray-100 hover:bg-red-100 text-gray-800 hover:text-red-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-red-900 dark:text-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center justify-center gap-1"
                     >
                       <X className="w-4 h-4" />
                       Decline
@@ -331,12 +334,12 @@ export function DriverPage() {
               )}
 
               {['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) && (
-                <div className="space-y-2.5 pt-2 border-t border-slate-800">
+                <div className="space-y-2.5 pt-2 border-t border-gray-200 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setSimulating((s) => !s)}
-                      className="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 dark:hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       {simulating ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       <span>{simulating ? 'Pause GPS Simulator' : 'Start GPS Simulator'}</span>
@@ -347,7 +350,7 @@ export function DriverPage() {
                     <button
                       type="button"
                       onClick={() => handleStatusChange('ARRIVED')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold"
+                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white text-sm font-semibold"
                     >
                       Mark Arrived at Scene
                     </button>
@@ -357,7 +360,7 @@ export function DriverPage() {
                     <button
                       type="button"
                       onClick={() => handleStatusChange('TRANSPORTING')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold"
+                      className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-500 text-white text-sm font-semibold"
                     >
                       Start Transport to Hospital
                     </button>
@@ -367,7 +370,7 @@ export function DriverPage() {
                     <button
                       type="button"
                       onClick={() => handleStatusChange('HANDED_OVER')}
-                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
+                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white text-sm font-semibold"
                     >
                       Complete Hospital Handover
                     </button>
@@ -378,10 +381,10 @@ export function DriverPage() {
           )}
 
           {incident && ['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-white flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-emerald-400" />
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Hospital Readiness</span>
                 </h2>
                 <div className="flex items-center gap-1.5">
@@ -389,7 +392,7 @@ export function DriverPage() {
                     aria-label="Requested bed type"
                     value={bedType}
                     onChange={(e) => setBedType(e.target.value)}
-                    className="text-xs px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200"
+                    className="text-xs px-2 py-1 rounded-lg bg-gray-50 border border-gray-300 text-gray-800 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-200"
                   >
                     <option value="REGULAR">Regular Bed</option>
                     <option value="ICU">ICU Bed</option>
@@ -397,7 +400,7 @@ export function DriverPage() {
                   <button
                     type="button"
                     onClick={fetchRankedHospitals}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-emerald-300 dark:border-slate-700"
                   >
                     Rank Hospitals
                   </button>
@@ -405,7 +408,7 @@ export function DriverPage() {
               </div>
 
               {incident.hospitalStatus !== 'NONE' && (
-                <div className="text-xs p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                <div className="text-xs p-2.5 rounded-lg bg-gray-50 border border-gray-200 text-gray-700 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300">
                   Hospital Status: <strong>{incident.hospitalStatus}</strong>
                   {incident.assignedHospitalId?.name && ` — ${incident.assignedHospitalId.name}`}
                   {incident.requestedHospitalId?.name &&
@@ -419,11 +422,11 @@ export function DriverPage() {
                   {hospitals.map((h) => (
                     <li
                       key={h._id}
-                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2"
+                      className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs flex items-center justify-between gap-2"
                     >
                       <div>
-                        <div className="font-semibold text-slate-200">{h.name}</div>
-                        <div className="text-slate-400">
+                        <div className="font-semibold text-gray-900 dark:text-slate-200">{h.name}</div>
+                        <div className="text-gray-600 dark:text-slate-400">
                           {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
                           {h.specialtyMatch ? ' • Specialty Match' : ''}
                         </div>
@@ -432,7 +435,7 @@ export function DriverPage() {
                         type="button"
                         disabled={incident.hospitalStatus === 'ACCEPTED' || incident.hospitalStatus === 'REQUESTED'}
                         onClick={() => requestHospital(h._id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
                       >
                         Request
                       </button>
@@ -445,8 +448,8 @@ export function DriverPage() {
         </div>
 
         <div className="lg:col-span-2 space-y-2">
-          <div className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Navigation className="w-3.5 h-3.5 text-cyan-400" />
+          <div className="text-xs text-gray-600 dark:text-slate-400 flex items-center gap-1.5">
+            <Navigation className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
             <span>Click anywhere on the map to manually reposition your simulated ambulance GPS.</span>
           </div>
           <LiveMap

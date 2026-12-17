@@ -139,7 +139,7 @@ export function LiveMap({
     <div
       ref={containerRef}
       aria-label="Interactive Dispatch Map"
-      className={`w-full ${heightClass} rounded-xl overflow-hidden border border-slate-800 bg-slate-950`}
+      className={`w-full ${heightClass} rounded-xl overflow-hidden border border-gray-200 bg-gray-100 dark:border-slate-800 dark:bg-slate-950`}
     />
   );
 }

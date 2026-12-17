@@ -46,28 +46,28 @@ const USER_ROLES = [
   {
     name: 'Requester',
     icon: Siren,
-    accent: 'text-red-400',
+    accent: 'text-red-600 dark:text-red-400',
     description:
       'Trigger simulated SOS dispatches, watch live ambulance arrival and ETA on the map, and follow every dispatch status milestone.',
   },
   {
     name: 'Driver',
     icon: Truck,
-    accent: 'text-cyan-400',
+    accent: 'text-cyan-600 dark:text-cyan-400',
     description:
       'Accept or decline 20-second offers, run the built-in GPS route simulator, rank ready hospitals, and advance field status.',
   },
   {
     name: 'Hospital',
     icon: Building2,
-    accent: 'text-emerald-400',
+    accent: 'text-emerald-600 dark:text-emerald-400',
     description:
       'Receive inbound transfer requests, atomically reserve regular or ICU beds without overbooking, and manage live bed capacity.',
   },
   {
     name: 'Admin',
     icon: Shield,
-    accent: 'text-amber-400',
+    accent: 'text-amber-600 dark:text-amber-400',
     description:
       'Monitor all active dispatches, MongoDB-aggregated response times, status breakdowns, hotspot maps, and audit event logs.',
   },
@@ -119,24 +119,24 @@ export function LandingPage() {
   return (
     <div className="space-y-16 pb-8">
       {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-red-950/30 px-6 py-16 sm:py-20 text-center shadow-2xl">
+      <section className="relative overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-white via-red-50/50 to-gray-100 dark:border-slate-800 dark:from-slate-900 dark:via-slate-950 dark:to-red-950/30 px-6 py-16 sm:py-20 text-center shadow-lg dark:shadow-2xl">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-[36rem] rounded-full bg-red-600/15 blur-3xl"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-[36rem] rounded-full bg-red-500/10 dark:bg-red-600/15 blur-3xl"
         />
 
         <div className="relative z-10 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300 text-xs font-semibold mb-6">
             <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             <span>GoldenHour Emergency Dispatch &amp; Hospital Readiness Simulation</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-6">
             Every Second Matters.{' '}
-            <span className="text-red-500">Every Life Counts.</span>
+            <span className="text-red-600 dark:text-red-500">Every Life Counts.</span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg text-gray-600 dark:text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
             GoldenHour connects citizen requesters, ambulance drivers, and hospital readiness
             teams in real time—giving hospitals visibility to prepare beds before the ambulance
             even arrives.
@@ -146,7 +146,7 @@ export function LandingPage() {
             {user ? (
               <Link
                 to={`/${user.role}`}
-                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-red-600/25 transition"
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 transition"
               >
                 <span>Open {user.role} Console</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -155,20 +155,20 @@ export function LandingPage() {
               <>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-red-600/25 transition"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 transition"
                 >
                   <Siren className="w-4 h-4" aria-hidden="true" />
                   <span>Request Emergency Help (Sign Up)</span>
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 border-2 border-red-500/70 hover:bg-red-600/15 text-white px-6 py-3 rounded-xl font-semibold transition"
+                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold transition"
                 >
                   <span>Sign In to Console</span>
                 </Link>
                 <a
                   href="#workflow"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white px-4 py-3 transition"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-red-600 dark:text-slate-300 dark:hover:text-white px-4 py-3 transition"
                 >
                   <span>Explore Platform</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -183,14 +183,14 @@ export function LandingPage() {
       <section aria-labelledby="map-preview-heading" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="map-preview-heading" className="text-2xl font-bold text-white">
+            <h2 id="map-preview-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
               Live Dispatch Topology Preview
             </h2>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-gray-600 dark:text-slate-400">
               Sample geospatial view linking an SOS pin, active ambulance unit, and receiving hospital.
             </p>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-white border border-gray-200 text-gray-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400">
             Powered by Leaflet &amp; OpenStreetMap
           </span>
         </div>
@@ -209,10 +209,10 @@ export function LandingPage() {
       {/* Workflow ("How It Works") */}
       <section id="workflow" aria-labelledby="workflow-heading" className="space-y-6">
         <div className="text-center max-w-xl mx-auto">
-          <h2 id="workflow-heading" className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 id="workflow-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             How It Works
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
             A deterministic dispatch state machine from SOS creation to hospital handover.
           </p>
         </div>
@@ -221,13 +221,13 @@ export function LandingPage() {
           {WORKFLOW_STEPS.map((item) => (
             <div
               key={item.step}
-              className="bg-slate-900 p-6 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition"
+              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition"
             >
-              <div className="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 mb-1">
                 Step {item.step}
               </div>
-              <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{item.description}</p>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{item.title}</h3>
+              <p className="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">{item.description}</p>
             </div>
           ))}
         </div>
@@ -236,10 +236,10 @@ export function LandingPage() {
       {/* User Roles */}
       <section aria-labelledby="roles-heading" className="space-y-6">
         <div className="text-center max-w-xl mx-auto">
-          <h2 id="roles-heading" className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 id="roles-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Four Coordinated User Roles
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
             Public registration creates Citizen Requester accounts; demo Driver, Hospital, and Admin accounts are seeded locally.
           </p>
         </div>
@@ -250,14 +250,14 @@ export function LandingPage() {
             return (
               <div
                 key={role.name}
-                className="bg-slate-900 p-6 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition flex items-start gap-4"
+                className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition flex items-start gap-4"
               >
-                <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 shrink-0">
+                <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 shrink-0">
                   <Icon className={`w-5 h-5 ${role.accent}`} aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-white mb-1">{role.name}</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed">{role.description}</p>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">{role.name}</h3>
+                  <p className="text-sm text-gray-600 dark:text-slate-300 leading-relaxed">{role.description}</p>
                 </div>
               </div>
             );
@@ -268,7 +268,7 @@ export function LandingPage() {
       {/* Key Features */}
       <section aria-labelledby="features-heading" className="space-y-6">
         <div className="text-center max-w-xl mx-auto">
-          <h2 id="features-heading" className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 id="features-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Key Platform Capabilities
           </h2>
         </div>
@@ -279,11 +279,11 @@ export function LandingPage() {
             return (
               <div
                 key={feat.title}
-                className="bg-slate-900 p-5 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition space-y-2.5"
+                className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition space-y-2.5"
               >
-                <Icon className="w-6 h-6 text-red-500" aria-hidden="true" />
-                <h3 className="font-semibold text-white">{feat.title}</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">{feat.description}</p>
+                <Icon className="w-6 h-6 text-red-600 dark:text-red-500" aria-hidden="true" />
+                <h3 className="font-semibold text-gray-900 dark:text-white">{feat.title}</h3>
+                <p className="text-sm text-gray-600 dark:text-slate-400 leading-relaxed">{feat.description}</p>
               </div>
             );
           })}
@@ -293,13 +293,13 @@ export function LandingPage() {
       {/* Architecture & Prototype Metrics */}
       <section
         aria-labelledby="stats-heading"
-        className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 space-y-8"
+        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm space-y-8"
       >
         <div className="text-center max-w-xl mx-auto">
-          <h2 id="stats-heading" className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 id="stats-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Built for Reliability Under Load
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
             Engineered with MongoDB 2dsphere geospatial queries, atomic locking, and real-time WebSockets.
           </p>
         </div>
@@ -308,11 +308,11 @@ export function LandingPage() {
           {PLATFORM_METRICS.map((m) => (
             <div
               key={m.label}
-              className="bg-slate-950 p-5 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 text-center space-y-1.5"
+              className="bg-gray-50 dark:bg-slate-950 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 text-center space-y-1.5"
             >
-              <div className="text-3xl font-extrabold text-white">{m.value}</div>
-              <div className="text-sm font-semibold text-red-400">{m.label}</div>
-              <p className="text-xs text-slate-400">{m.detail}</p>
+              <div className="text-3xl font-extrabold text-gray-900 dark:text-white">{m.value}</div>
+              <div className="text-sm font-semibold text-red-600 dark:text-red-400">{m.label}</div>
+              <p className="text-xs text-gray-600 dark:text-slate-400">{m.detail}</p>
             </div>
           ))}
         </div>
@@ -320,14 +320,14 @@ export function LandingPage() {
         <div className="flex flex-wrap justify-center gap-4 pt-2">
           <Link
             to={user ? `/${user.role}` : '/register'}
-            className="bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold transition"
+            className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold transition"
           >
             {user ? 'Go to Dashboard' : 'Create Requester Account'}
           </Link>
           {!user && (
             <Link
               to="/login"
-              className="border-2 border-red-500/70 hover:bg-red-600/15 text-white px-6 py-3 rounded-xl font-semibold transition"
+              className="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold transition"
             >
               Sign In with Demo Account
             </Link>
@@ -336,9 +336,9 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 pt-8 text-center text-xs sm:text-sm text-slate-500 space-y-1">
+      <footer className="border-t border-gray-200 dark:border-slate-800 pt-8 text-center text-xs sm:text-sm text-gray-600 dark:text-slate-500 space-y-1">
         <p>GoldenHour — Emergency Ambulance Dispatch &amp; Hospital Readiness Prototype.</p>
-        <p className="text-amber-400/80">
+        <p className="text-amber-700 dark:text-amber-400/80">
           Simulation only — not connected to any real emergency dispatch or hospital system.
         </p>
       </footer>

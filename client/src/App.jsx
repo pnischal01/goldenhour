@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { Layout } from './components/Layout.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -23,7 +24,7 @@ function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-slate-400">
+      <div className="flex items-center justify-center py-20 text-gray-500 dark:text-slate-400">
         Loading session...
       </div>
     );
@@ -40,7 +41,7 @@ function ProtectedRoute({ allowedRoles, children }) {
 function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="py-20 text-center text-slate-400">Loading GoldenHour...</div>;
+    return <div className="py-20 text-center text-gray-500 dark:text-slate-400">Loading GoldenHour...</div>;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -51,13 +52,14 @@ function HomeRedirect() {
 export function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <AuthProvider>
-        <Layout>
-          <Suspense
-            fallback={
-              <div className="py-20 text-center text-slate-400">Loading console...</div>
-            }
-          >
+      <ThemeProvider>
+        <AuthProvider>
+          <Layout>
+            <Suspense
+              fallback={
+                <div className="py-20 text-center text-gray-500 dark:text-slate-400">Loading console...</div>
+              }
+            >
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/dashboard" element={<HomeRedirect />} />
@@ -100,6 +102,7 @@ export function App() {
           </Suspense>
         </Layout>
       </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

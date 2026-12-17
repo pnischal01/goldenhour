@@ -170,22 +170,26 @@ export function RequesterPage() {
   const currentStepIdx = incident ? STEPS.indexOf(incident.status) : -1;
 
   if (loading) {
-    return <div className="py-16 text-center text-slate-400">Loading emergency dispatch console...</div>;
+    return (
+      <div className="py-16 text-center text-gray-500 dark:text-slate-400">
+        Loading emergency dispatch console...
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Citizen SOS Console</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Citizen SOS Console</h1>
+          <p className="text-sm text-gray-600 dark:text-slate-400">
             Request simulated emergency ambulance dispatch and track live arrival.
           </p>
         </div>
         <button
           type="button"
           onClick={fetchActive}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-100 text-xs font-medium text-gray-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Sync</span>
@@ -195,7 +199,7 @@ export function RequesterPage() {
       {error && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-300 text-sm flex items-center gap-2"
+          className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300 text-sm flex items-center gap-2"
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
@@ -206,23 +210,23 @@ export function RequesterPage() {
         <div className="grid lg:grid-cols-2 gap-6">
           <form
             onSubmit={handleRequestSos}
-            className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4"
+            className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4"
           >
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Siren className="w-5 h-5 text-red-500" aria-hidden="true" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <Siren className="w-5 h-5 text-red-600 dark:text-red-500" aria-hidden="true" />
               <span>Trigger Simulated SOS</span>
             </h2>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="sos-type" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="sos-type" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Emergency Type
                 </label>
                 <select
                   id="sos-type"
                   value={emergencyType}
                   onChange={(e) => setEmergencyType(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                 >
                   {EMERGENCY_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -233,14 +237,14 @@ export function RequesterPage() {
               </div>
 
               <div>
-                <label htmlFor="sos-severity" className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="sos-severity" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Severity
                 </label>
                 <select
                   id="sos-severity"
                   value={severity}
                   onChange={(e) => setSeverity(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                  className="w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
                 >
                   <option value="CRITICAL">CRITICAL</option>
                   <option value="HIGH">HIGH</option>
@@ -250,7 +254,7 @@ export function RequesterPage() {
             </div>
 
             <div>
-              <label htmlFor="sos-address" className="block text-sm font-medium text-slate-300 mb-1">
+              <label htmlFor="sos-address" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Location / Landmark
               </label>
               <input
@@ -259,12 +263,12 @@ export function RequesterPage() {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Street intersection or landmark"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
               />
             </div>
 
             <div>
-              <label htmlFor="sos-notes" className="block text-sm font-medium text-slate-300 mb-1">
+              <label htmlFor="sos-notes" className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                 Symptoms / Dispatch Notes
               </label>
               <textarea
@@ -273,13 +277,13 @@ export function RequesterPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional patient condition notes..."
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                className="w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-300 text-gray-900 dark:bg-slate-950 dark:border-slate-700 dark:text-white"
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-400 bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
+            <div className="flex items-center justify-between text-xs text-gray-600 dark:text-slate-400 bg-gray-50 dark:bg-slate-950 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800">
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
+                <MapPin className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
                 Coordinates: {coords[1].toFixed(4)}, {coords[0].toFixed(4)}
               </span>
               <span>Click map to adjust</span>
@@ -288,7 +292,7 @@ export function RequesterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white font-bold tracking-wide shadow-lg shadow-red-600/20 transition"
+              className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 disabled:opacity-60 text-white font-bold tracking-wide shadow-lg shadow-red-600/20 transition"
             >
               {submitting ? 'Dispatching Nearest Ambulance...' : 'REQUEST AMBULANCE (SIMULATION)'}
             </button>
@@ -302,11 +306,11 @@ export function RequesterPage() {
               heightClass="h-96"
             />
             {recent.length > 0 && (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <h3 className="text-sm font-semibold text-slate-200 mb-2">Recent Simulations</h3>
+              <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-200 mb-2">Recent Simulations</h3>
                 <ul className="space-y-2 text-xs">
                   {recent.map((r) => (
-                    <li key={r._id} className="flex items-center justify-between text-slate-400">
+                    <li key={r._id} className="flex items-center justify-between text-gray-600 dark:text-slate-400">
                       <span>
                         {r.emergencyType} • {r.address || 'Pinned location'}
                       </span>
@@ -321,15 +325,15 @@ export function RequesterPage() {
       ) : (
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-wider text-slate-400">Incident Status</span>
+                <span className="text-xs uppercase tracking-wider text-gray-500 dark:text-slate-400">Incident Status</span>
                 <StatusBadge status={incident.status} />
               </div>
 
               <div>
-                <div className="text-lg font-bold text-white">{incident.emergencyType}</div>
-                <div className="text-xs text-slate-400 mt-0.5">
+                <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
+                <div className="text-xs text-gray-600 dark:text-slate-400 mt-0.5">
                   Severity: {incident.severity} • {incident.address || 'Pinned location'}
                 </div>
               </div>
@@ -340,10 +344,10 @@ export function RequesterPage() {
                     <div key={st} className="space-y-1">
                       <div
                         className={`h-1.5 rounded-full ${
-                          idx <= currentStepIdx ? 'bg-red-500' : 'bg-slate-800'
+                          idx <= currentStepIdx ? 'bg-red-600 dark:bg-red-500' : 'bg-gray-200 dark:bg-slate-800'
                         }`}
                       />
-                      <div className="text-[9px] text-center text-slate-400 truncate">
+                      <div className="text-[9px] text-center text-gray-500 dark:text-slate-400 truncate">
                         {st.replace('_', ' ')}
                       </div>
                     </div>
@@ -352,8 +356,8 @@ export function RequesterPage() {
               )}
 
               {incident.status === 'OFFERED' && secondsLeft !== null && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-200 text-xs flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
                   <span>
                     Awaiting unit <strong>{incident.offeredAmbulanceId?.callSign}</strong> ({secondsLeft}s before auto-reassignment)
                   </span>
@@ -361,19 +365,19 @@ export function RequesterPage() {
               )}
 
               {incident.status === 'NO_AMBULANCE' && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-red-200 text-xs">
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-200 text-xs">
                   No ambulances are currently available. Please try again shortly.
                 </div>
               )}
 
               {activeAmb && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                  <div className="text-xs text-slate-400">Ambulance Unit</div>
-                  <div className="text-sm font-semibold text-cyan-300">
+                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 space-y-1">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">Ambulance Unit</div>
+                  <div className="text-sm font-semibold text-cyan-700 dark:text-cyan-300">
                     {activeAmb.callSign} ({activeAmb.vehicleType})
                   </div>
                   {eta && (
-                    <div className="text-xs text-slate-300 mt-1">
+                    <div className="text-xs text-gray-700 dark:text-slate-300 mt-1">
                       {eta.label}
                     </div>
                   )}
@@ -381,12 +385,12 @@ export function RequesterPage() {
               )}
 
               {incident.assignedHospitalId && (
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-                  <div className="text-xs text-slate-400">Destination Hospital</div>
-                  <div className="text-sm font-semibold text-emerald-300">
+                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 space-y-1">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">Destination Hospital</div>
+                  <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
                     {incident.assignedHospitalId.name}
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-gray-600 dark:text-slate-400">
                     Bed Reserved: {incident.bedReservedType}
                   </div>
                 </div>
@@ -396,7 +400,7 @@ export function RequesterPage() {
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-red-950 hover:text-red-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2 px-3 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-red-950 dark:hover:text-red-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
                 >
                   <XCircle className="w-4 h-4" aria-hidden="true" />
                   <span>Cancel Request</span>
@@ -412,15 +416,15 @@ export function RequesterPage() {
                     setEvents([]);
                     fetchActive();
                   }}
-                  className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition"
+                  className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white text-xs font-semibold transition"
                 >
                   New SOS Request
                 </button>
               )}
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-              <h3 className="text-sm font-semibold text-white mb-3">Dispatch Timeline</h3>
+            <div className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Dispatch Timeline</h3>
               <IncidentTimeline events={events} />
             </div>
           </div>
