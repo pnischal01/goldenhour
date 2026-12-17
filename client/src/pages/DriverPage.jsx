@@ -434,29 +434,57 @@ export function DriverPage() {
                     return (
                       <li
                         key={h._id}
-                        className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs flex items-center justify-between gap-2"
+                        className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs space-y-1.5"
                       >
-                        <div>
-                          <div className="font-semibold text-gray-900 dark:text-slate-200">{h.name}</div>
-                          <div className="text-gray-600 dark:text-slate-400">
-                            {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
-                            {h.specialtyMatch ? ' • Specialty Match' : ''}
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="font-semibold text-gray-900 dark:text-slate-200">
+                              {h.name}
+                              {h.score !== undefined && (
+                                <span className="ml-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                                  Score {h.score}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-gray-600 dark:text-slate-400">
+                              {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
+                              {h.specialtyMatch ? ' • Specialty Match' : ''}
+                            </div>
                           </div>
+                          <button
+                            type="button"
+                            disabled={isCurrentReq || isCurrentAssigned}
+                            onClick={() => requestHospital(h._id)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
+                          >
+                            {isCurrentAssigned
+                              ? 'Assigned'
+                              : isCurrentReq
+                              ? 'Requested'
+                              : hasOther
+                              ? 'Override'
+                              : 'Request'}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          disabled={isCurrentReq || isCurrentAssigned}
-                          onClick={() => requestHospital(h._id)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
-                        >
-                          {isCurrentAssigned
-                            ? 'Assigned'
-                            : isCurrentReq
-                            ? 'Requested'
-                            : hasOther
-                            ? 'Override'
-                            : 'Request'}
-                        </button>
+                        {h.scoreBreakdown && (
+                          <div
+                            aria-label="Hospital score breakdown"
+                            className="flex flex-wrap gap-1 text-[10px] text-gray-700 dark:text-slate-300"
+                          >
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-gray-200 dark:bg-slate-900 dark:border-slate-700">
+                              Dist: {h.scoreBreakdown.distanceScore}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-gray-200 dark:bg-slate-900 dark:border-slate-700">
+                              Beds: +{h.scoreBreakdown.bedsScore}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-gray-200 dark:bg-slate-900 dark:border-slate-700">
+                              ICU: +{h.scoreBreakdown.icuScore}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-white border border-gray-200 dark:bg-slate-900 dark:border-slate-700">
+                              Spec: +{h.scoreBreakdown.specialtyScore}
+                            </span>
+                          </div>
+                        )}
                       </li>
                     );
                   })}

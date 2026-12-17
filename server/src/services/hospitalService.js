@@ -23,19 +23,35 @@ export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severit
     const hasRelevantBed = needsIcu ? h.freeIcuBeds > 0 || h.freeBeds > 0 : h.freeBeds > 0;
     const isReady = Boolean(h.acceptingPatients) && hasRelevantBed;
 
-    let score = 0;
-    if (isReady) score += 1000;
-    if (specialtyMatch) score += 150;
-    score += Math.min(h.freeBeds, 30) * 2;
-    score += Math.min(h.freeIcuBeds, 15) * (needsIcu ? 8 : 3);
-    score -= distanceKm * 18;
+    const readinessScore = isReady ? 1000 : 0;
+    const specialtyScore = specialtyMatch ? 150 : 0;
+    const bedsScore = Math.min(h.freeBeds, 30) * 2;
+    const icuScore = Math.min(h.freeIcuBeds, 15) * (needsIcu ? 8 : 3);
+    const distanceScore = Number((-distanceKm * 18).toFixed(1));
+    const totalScore = Number(
+      (readinessScore + specialtyScore + bedsScore + icuScore + distanceScore).toFixed(1)
+    );
 
     return {
       ...h,
       distanceKm,
       specialtyMatch,
       isReady,
-      score: Number(score.toFixed(1)),
+      score: totalScore,
+      scoreBreakdown: {
+        readinessScore,
+        distanceScore,
+        bedsScore,
+        icuScore,
+        specialtyScore,
+        totalScore,
+      },
+      scoreReasons: [
+        `Distance ${distanceKm} km (${distanceScore >= 0 ? '+' : ''}${distanceScore})`,
+        `Beds ${h.freeBeds} (+${bedsScore})`,
+        `ICU ${h.freeIcuBeds} (+${icuScore})`,
+        specialtyMatch ? `${emergencyType} specialty (+${specialtyScore})` : 'General match (+0)',
+      ],
     };
   });
 

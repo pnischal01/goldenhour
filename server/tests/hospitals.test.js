@@ -38,6 +38,24 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
     expect(res.body.hospitals[0].name).toBe('King George Hospital (KGH)');
     expect(res.body.hospitals[0].specialtyMatch).toBe(true);
 
+    // Explainable ranking breakdown checks
+    for (const h of res.body.hospitals) {
+      const b = h.scoreBreakdown;
+      expect(b).toBeDefined();
+      expect(typeof b.distanceScore).toBe('number');
+      expect(typeof b.bedsScore).toBe('number');
+      expect(typeof b.icuScore).toBe('number');
+      expect(typeof b.specialtyScore).toBe('number');
+      expect(typeof b.readinessScore).toBe('number');
+      const expectedSum = Number(
+        (b.readinessScore + b.distanceScore + b.bedsScore + b.icuScore + b.specialtyScore).toFixed(1)
+      );
+      expect(b.totalScore).toBe(expectedSum);
+      expect(h.score).toBe(expectedSum);
+      expect(Array.isArray(h.scoreReasons)).toBe(true);
+    }
+    expect(res.body.hospitals[0].scoreBreakdown.specialtyScore).toBe(150);
+
     // If KGH has 0 beds and not accepting, it ranks below ready hospitals
     await Hospital.findByIdAndUpdate(hospitals[0]._id, {
       $set: { freeBeds: 0, freeIcuBeds: 0, acceptingPatients: false },
