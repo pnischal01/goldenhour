@@ -28,21 +28,21 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
   it('ranks hospitals by distance, free beds, ICU and specialty', async () => {
     const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
 
-    // Near Metro Cardiac & Trauma Center (-122.404, 37.789) with CARDIAC
+    // Near King George Hospital (KGH) (83.3046, 17.7072) with CARDIAC
     const res = await driver1.get(
-      '/api/hospitals/ranked?lng=-122.405&lat=37.788&emergencyType=CARDIAC&severity=CRITICAL'
+      '/api/hospitals/ranked?lng=83.305&lat=17.708&emergencyType=CARDIAC&severity=CRITICAL'
     );
     expect(res.status).toBe(200);
     expect(res.body.hospitals.length).toBe(4);
-    expect(res.body.hospitals[0].name).toBe('Metro Cardiac & Trauma Center');
+    expect(res.body.hospitals[0].name).toBe('King George Hospital (KGH)');
     expect(res.body.hospitals[0].specialtyMatch).toBe(true);
 
-    // If Metro Cardiac has 0 beds and not accepting, it ranks below ready hospitals
+    // If KGH has 0 beds and not accepting, it ranks below ready hospitals
     await Hospital.findByIdAndUpdate(hospitals[0]._id, {
       $set: { freeBeds: 0, freeIcuBeds: 0, acceptingPatients: false },
     });
     const res2 = await driver1.get(
-      '/api/hospitals/ranked?lng=-122.405&lat=37.788&emergencyType=CARDIAC&severity=CRITICAL'
+      '/api/hospitals/ranked?lng=83.305&lat=17.708&emergencyType=CARDIAC&severity=CRITICAL'
     );
     expect(res2.body.hospitals[0]._id).not.toBe(hospitals[0]._id.toString());
     expect(res2.body.hospitals[res2.body.hospitals.length - 1].isReady).toBe(false);
@@ -55,13 +55,14 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
     const { agent: hosp2 } = await loginAgent(app, 'hospital2@goldenhour.demo', demoPassword);
 
     const sos = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'STROKE',
       severity: 'CRITICAL',
     });
     const incId = sos.body.incident._id;
-    await driver1.post(`/api/incidents/${incId}/accept`);
+    const accRes = await driver1.post(`/api/incidents/${incId}/accept`);
+    expect(accRes.status).toBe(200);
 
     // Request hospital 1, hospital 1 declines
     const reqH1 = await driver1
@@ -103,15 +104,15 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
     const { agent: driver2 } = await loginAgent(app, 'driver2@goldenhour.demo', demoPassword);
     const { agent: hosp1 } = await loginAgent(app, 'hospital1@goldenhour.demo', demoPassword);
 
-    // Create two incidents near driver1 and driver2 respectively
+    // Create two incidents near driver1 (Dwaraka Nagar) and driver2 (Siripuram) respectively
     const sos1 = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'TRAUMA',
     });
     const sos2 = await req2.post('/api/incidents').send({
-      lng: -122.401,
-      lat: 37.783,
+      lng: 83.316,
+      lat: 17.722,
       emergencyType: 'TRAUMA',
     });
 

@@ -109,13 +109,22 @@ async function run() {
       document.documentElement.classList.contains('dark')
     );
     assert.equal(initiallyDark, false, 'Expected light theme by default');
+    const lightBg = await reqPage.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    assert.equal(lightBg, 'rgb(249, 250, 251)', `Expected light body bg, got ${lightBg}`);
     await reqPage.click('button[aria-label="Switch to dark theme"]');
-    const toggledDark = await reqPage.evaluate(() =>
-      document.documentElement.classList.contains('dark')
+    await reqPage.waitForFunction(
+      () =>
+        document.documentElement.classList.contains('dark') &&
+        getComputedStyle(document.body).backgroundColor === 'rgb(2, 6, 23)'
     );
-    assert.equal(toggledDark, true, 'Expected dark theme after clicking toggle');
+    const darkBg = await reqPage.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await reqPage.click('button[aria-label="Switch to light theme"]');
-    console.log('[e2e] Common landing page & light/dark toggle verified at /');
+    await reqPage.waitForFunction(
+      () =>
+        !document.documentElement.classList.contains('dark') &&
+        getComputedStyle(document.body).backgroundColor === 'rgb(249, 250, 251)'
+    );
+    console.log(`[e2e] Common landing page & light/dark toggle verified (${lightBg} <-> ${darkBg})`);
 
     // 1. Requester logs in & triggers SOS
     await loginInPage(reqPage, 'requester@goldenhour.demo', DEMO_PASSWORD);
@@ -146,21 +155,24 @@ async function run() {
     await reqPage.waitForSelector('text=ASSIGNED', { timeout: 10000 });
     console.log('[e2e] Requester tab received real-time ASSIGNED update');
 
-    // Run GPS simulator briefly
+    // Run GPS simulator briefly (auto-stops on arrival, otherwise pause manually)
     await drvPage.click('button:has-text("Start GPS Simulator")');
-    await drvPage.waitForTimeout(2200);
-    await drvPage.click('button:has-text("Pause GPS Simulator")');
+    await drvPage.waitForTimeout(1500);
+    const pauseBtn = drvPage.locator('button:has-text("Pause GPS Simulator")');
+    if (await pauseBtn.isVisible()) {
+      await pauseBtn.click();
+    }
 
     await drvPage.click('button:has-text("Mark Arrived at Scene")');
     await drvPage.waitForSelector('text=ARRIVED');
     await reqPage.waitForSelector('text=ARRIVED', { timeout: 10000 });
 
-    // 3. Driver ranks hospitals & requests Metro Cardiac & Trauma Center (hospital1)
+    // 3. Driver ranks hospitals & requests King George Hospital (KGH) (hospital1)
     await drvPage.selectOption('select[aria-label="Requested bed type"]', 'ICU');
     await drvPage.click('button:has-text("Rank Hospitals")');
-    await drvPage.waitForSelector('text=Metro Cardiac & Trauma Center');
-    const metroRow = drvPage.locator('li', { hasText: 'Metro Cardiac & Trauma Center' });
-    await metroRow.locator('button:has-text("Request")').click();
+    await drvPage.waitForSelector('text=King George Hospital (KGH)');
+    const kghRow = drvPage.locator('li', { hasText: 'King George Hospital (KGH)' });
+    await kghRow.locator('button:has-text("Request")').click();
     await drvPage.waitForSelector('text=REQUESTED');
 
     // 4. Hospital coordinator accepts & reserves ICU bed

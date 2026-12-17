@@ -453,7 +453,7 @@ export function DriverPage() {
             <span>Click anywhere on the map to manually reposition your simulated ambulance GPS.</span>
           </div>
           <LiveMap
-            center={ambulance?.location?.coordinates || [-122.415, 37.778]}
+            center={ambulance?.location?.coordinates || [83.305, 17.724]}
             incidentCoords={incident?.location?.coordinates || null}
             ambulanceCoords={ambulance?.location?.coordinates || null}
             ambulanceLabel={ambulance?.callSign || 'Ambulance'}

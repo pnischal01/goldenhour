@@ -11,7 +11,7 @@ function createPinIcon(color, label) {
 }
 
 export function LiveMap({
-  center = [-122.415, 37.778],
+  center = [83.305, 17.724],
   incidentCoords = null,
   ambulanceCoords = null,
   ambulanceLabel = 'Ambulance',

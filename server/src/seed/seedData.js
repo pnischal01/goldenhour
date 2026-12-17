@@ -10,7 +10,7 @@ import {
 import { env } from '../config/env.js';
 
 /**
- * Seeds demo hospitals, ambulances, users, and historical sample incidents.
+ * Seeds demo hospitals, ambulances, users, and historical sample incidents in Visakhapatnam (Vizag).
  * Safe to call repeatedly: skips when users already exist unless force=true.
  */
 export async function seedDatabase({ force = false, silent = false } = {}) {
@@ -34,48 +34,48 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
 
   const hospitals = await Hospital.insertMany([
     {
-      name: 'Metro Cardiac & Trauma Center',
-      address: '450 Mission St, Central District',
+      name: 'King George Hospital (KGH)',
+      address: 'Maharani Peta, Visakhapatnam',
       specialties: ['CARDIAC', 'TRAUMA', 'GENERAL'],
       totalBeds: 30,
       freeBeds: 14,
       totalIcuBeds: 10,
       freeIcuBeds: 5,
       acceptingPatients: true,
-      location: { type: 'Point', coordinates: [-122.404, 37.789] },
+      location: { type: 'Point', coordinates: [83.3046, 17.7072] },
     },
     {
-      name: 'Bayview Neuro & Stroke Institute',
-      address: '1200 Van Ness Ave, Civic Hub',
-      specialties: ['STROKE', 'RESPIRATORY', 'GENERAL'],
+      name: 'Apollo Hospitals Health City',
+      address: 'Arilova, Visakhapatnam',
+      specialties: ['STROKE', 'CARDIAC', 'RESPIRATORY', 'GENERAL'],
       totalBeds: 24,
       freeBeds: 10,
       totalIcuBeds: 8,
       freeIcuBeds: 4,
       acceptingPatients: true,
-      location: { type: 'Point', coordinates: [-122.421, 37.786] },
+      location: { type: 'Point', coordinates: [83.3175, 17.7645] },
     },
     {
-      name: 'Harbor General & Pediatric Hospital',
-      address: '890 Embarcadero Rd, Waterfront',
+      name: 'SevenHills Hospital',
+      address: 'Rockdale Layout, Visakhapatnam',
       specialties: ['GENERAL', 'PEDIATRIC', 'RESPIRATORY'],
       totalBeds: 40,
       freeBeds: 18,
       totalIcuBeds: 8,
       freeIcuBeds: 3,
       acceptingPatients: true,
-      location: { type: 'Point', coordinates: [-122.392, 37.795] },
+      location: { type: 'Point', coordinates: [83.3136, 17.7178] },
     },
     {
-      name: 'Southside Emergency Surgical Center',
-      address: '2100 Potrero Ave, South Sector',
+      name: 'CARE Hospitals Vizag',
+      address: 'Ramnagar, Waltair Main Rd, Visakhapatnam',
       specialties: ['TRAUMA', 'CARDIAC', 'STROKE'],
       totalBeds: 20,
       freeBeds: 5,
       totalIcuBeds: 6,
       freeIcuBeds: 2,
       acceptingPatients: true,
-      location: { type: 'Point', coordinates: [-122.405, 37.756] },
+      location: { type: 'Point', coordinates: [83.3108, 17.7215] },
     },
   ]);
 
@@ -84,7 +84,7 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
     email: 'admin@goldenhour.demo',
     passwordHash,
     role: 'admin',
-    phone: '+1-555-0100',
+    phone: '+91-891-555-0100',
   });
 
   const requester1 = await User.create({
@@ -92,7 +92,7 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
     email: 'requester@goldenhour.demo',
     passwordHash,
     role: 'requester',
-    phone: '+1-555-0101',
+    phone: '+91-891-555-0101',
   });
 
   const requester2 = await User.create({
@@ -100,35 +100,35 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
     email: 'requester2@goldenhour.demo',
     passwordHash,
     role: 'requester',
-    phone: '+1-555-0102',
+    phone: '+91-891-555-0102',
   });
 
   const ambulanceSpecs = [
     {
       callSign: 'AMB-101',
       vehicleType: 'ALS',
-      coords: [-122.415, 37.778],
+      coords: [83.3065, 17.7285], // Dwaraka Nagar
       driverName: 'Samira Patel',
       driverEmail: 'driver1@goldenhour.demo',
     },
     {
       callSign: 'AMB-102',
       vehicleType: 'ALS',
-      coords: [-122.401, 37.783],
+      coords: [83.3160, 17.7220], // Siripuram
       driverName: 'Jordan Vance',
       driverEmail: 'driver2@goldenhour.demo',
     },
     {
       callSign: 'AMB-103',
       vehicleType: 'BLS',
-      coords: [-122.428, 37.771],
+      coords: [83.3340, 17.7420], // MVP Colony
       driverName: 'Elena Rostova',
       driverEmail: 'driver3@goldenhour.demo',
     },
     {
       callSign: 'AMB-104',
       vehicleType: 'ALS',
-      coords: [-122.398, 37.764],
+      coords: [83.2350, 17.7440], // NAD Junction
       driverName: 'Marcus Cole',
       driverEmail: 'driver4@goldenhour.demo',
     },
@@ -142,7 +142,7 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       email: spec.driverEmail,
       passwordHash,
       role: 'driver',
-      phone: '+1-555-0200',
+      phone: '+91-891-555-0200',
     });
 
     const ambulance = await Ambulance.create({
@@ -169,13 +169,13 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       email: `hospital${i + 1}@goldenhour.demo`,
       passwordHash,
       role: 'hospital',
-      phone: '+1-555-0300',
+      phone: '+91-891-555-0300',
       hospitalId: hospital._id,
     });
     hospitalUsers.push(hUser);
   }
 
-  // Seed historical completed incidents for analytics & hotspot visualization
+  // Seed historical completed incidents across Visakhapatnam for analytics & hotspot visualization
   const now = Date.now();
   const historical = [
     {
@@ -183,9 +183,9 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       emergencyType: 'CARDIAC',
       severity: 'CRITICAL',
       notes: 'Simulated historical cardiac case',
-      address: 'Market St & 5th St',
+      address: 'Jagadamba Junction, Visakhapatnam',
       status: 'HANDED_OVER',
-      location: { type: 'Point', coordinates: [-122.408, 37.784] },
+      location: { type: 'Point', coordinates: [83.3022, 17.7115] },
       assignedAmbulanceId: ambulances[0]._id,
       assignedHospitalId: hospitals[0]._id,
       hospitalStatus: 'ACCEPTED',
@@ -202,9 +202,9 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       emergencyType: 'TRAUMA',
       severity: 'HIGH',
       notes: 'Simulated historical trauma case',
-      address: '16th St & Mission St',
+      address: 'Gajuwaka Main Rd, Visakhapatnam',
       status: 'HANDED_OVER',
-      location: { type: 'Point', coordinates: [-122.419, 37.765] },
+      location: { type: 'Point', coordinates: [83.2140, 17.6905] },
       assignedAmbulanceId: ambulances[1]._id,
       assignedHospitalId: hospitals[3]._id,
       hospitalStatus: 'ACCEPTED',
@@ -221,9 +221,9 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       emergencyType: 'STROKE',
       severity: 'CRITICAL',
       notes: 'Simulated historical stroke case',
-      address: 'Geary Blvd & Polk St',
+      address: 'MVP Double Road, Visakhapatnam',
       status: 'HANDED_OVER',
-      location: { type: 'Point', coordinates: [-122.419, 37.786] },
+      location: { type: 'Point', coordinates: [83.3360, 17.7405] },
       assignedAmbulanceId: ambulances[2]._id,
       assignedHospitalId: hospitals[1]._id,
       hospitalStatus: 'ACCEPTED',
@@ -240,9 +240,9 @@ export async function seedDatabase({ force = false, silent = false } = {}) {
       emergencyType: 'OTHER',
       severity: 'MODERATE',
       notes: 'False alarm simulation',
-      address: 'Folsom St & 8th St',
+      address: 'Maddilapalem Junction, Visakhapatnam',
       status: 'CANCELLED',
-      location: { type: 'Point', coordinates: [-122.411, 37.773] },
+      location: { type: 'Point', coordinates: [83.3210, 17.7375] },
       createdAt: new Date(now - 3600_000),
       cancelledAt: new Date(now - 3600_000 + 25_000),
     },

@@ -23,10 +23,10 @@ export function RequesterPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const [coords, setCoords] = useState([-122.416, 37.779]);
+  const [coords, setCoords] = useState([83.3065, 17.7265]);
   const [emergencyType, setEmergencyType] = useState('CARDIAC');
   const [severity, setSeverity] = useState('HIGH');
-  const [address, setAddress] = useState('Market St & 8th St');
+  const [address, setAddress] = useState('Dwaraka Nagar, Visakhapatnam');
   const [notes, setNotes] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(null);
 

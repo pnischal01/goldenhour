@@ -73,8 +73,8 @@ describe('Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync', (
     const req2 = await loginWithCookie('requester2@goldenhour.demo');
 
     const sos = await req1.agent.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'CARDIAC',
     });
     const incId = sos.body.incident._id;
@@ -96,8 +96,8 @@ describe('Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync', (
     const driver1 = await loginWithCookie('driver1@goldenhour.demo');
 
     const sos = await req1.agent.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'TRAUMA',
     });
     const incId = sos.body.incident._id;
@@ -122,13 +122,13 @@ describe('Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync', (
     });
 
     const drvAck = await new Promise((resolve) => {
-      drvSocket.emit('driver:location', { lng: -122.416, lat: 37.779 }, resolve);
+      drvSocket.emit('driver:location', { lng: 83.308, lat: 17.729 }, resolve);
     });
     expect(drvAck.ok).toBe(true);
 
     const locEvent = await locPromise;
     expect(locEvent.incidentId).toBe(incId);
-    expect(locEvent.coordinates).toEqual([-122.416, 37.779]);
+    expect(locEvent.coordinates).toEqual([83.308, 17.729]);
     expect(locEvent.eta.isEstimate).toBe(true);
     expect(locEvent.eta.label).toContain('distance-based');
 
@@ -141,7 +141,7 @@ describe('Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync', (
     });
     expect(syncAck.ok).toBe(true);
     expect(syncAck.incident._id).toBe(incId);
-    expect(syncAck.incident.assignedAmbulanceId.location.coordinates).toEqual([-122.416, 37.779]);
+    expect(syncAck.incident.assignedAmbulanceId.location.coordinates).toEqual([83.308, 17.729]);
 
     reconnected.close();
     drvSocket.close();

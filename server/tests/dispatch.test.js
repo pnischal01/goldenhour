@@ -26,16 +26,16 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
   it('enforces role access on SOS creation and driver actions', async () => {
     const { agent: driver } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
     const sosRes = await driver.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'CARDIAC',
     });
     expect(sosRes.status).toBe(403);
 
     const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
     const created = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'CARDIAC',
     });
     expect(created.status).toBe(201);
@@ -48,15 +48,15 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
   it('enforces one active incident per requester', async () => {
     const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
     const first = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'TRAUMA',
     });
     expect(first.status).toBe(201);
 
     const second = await req1.post('/api/incidents').send({
-      lng: -122.416,
-      lat: 37.779,
+      lng: 83.3075,
+      lat: 17.7295,
       emergencyType: 'CARDIAC',
     });
     expect(second.status).toBe(409);
@@ -67,10 +67,10 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
     const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
     const { agent: req2 } = await loginAgent(app, 'requester2@goldenhour.demo', demoPassword);
 
-    // Coordinates right on AMB-103 (-122.428, 37.771)
+    // Coordinates right on AMB-103 (MVP Colony, Vizag: 83.3340, 17.7420)
     const res = await req1.post('/api/incidents').send({
-      lng: -122.428,
-      lat: 37.771,
+      lng: 83.334,
+      lat: 17.742,
       emergencyType: 'STROKE',
     });
     expect(res.status).toBe(201);
@@ -98,8 +98,8 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
     const { agent: req2 } = await loginAgent(app, 'requester2@goldenhour.demo', demoPassword);
 
     const [res1, res2] = await Promise.all([
-      req1.post('/api/incidents').send({ lng: -122.415, lat: 37.778, emergencyType: 'CARDIAC' }),
-      req2.post('/api/incidents').send({ lng: -122.415, lat: 37.778, emergencyType: 'TRAUMA' }),
+      req1.post('/api/incidents').send({ lng: 83.3065, lat: 17.7285, emergencyType: 'CARDIAC' }),
+      req2.post('/api/incidents').send({ lng: 83.3065, lat: 17.7285, emergencyType: 'TRAUMA' }),
     ]);
 
     expect(res1.status).toBe(201);
@@ -117,10 +117,10 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
     const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
     const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
 
-    // Near AMB-101 (-122.415, 37.778)
+    // Near AMB-101 (Dwaraka Nagar, Vizag: 83.3065, 17.7285)
     const sos = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'CARDIAC',
     });
     const incId = sos.body.incident._id;
@@ -144,8 +144,8 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
   it('recovers expired offers stored in DB on startup sweep', async () => {
     const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
     const sos = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'RESPIRATORY',
     });
     const incId = sos.body.incident._id;
@@ -173,8 +173,8 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
     ]);
 
     const sos = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'OTHER',
     });
     let inc = sos.body.incident;
@@ -199,8 +199,8 @@ describe('Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions', ()
     const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
 
     const sos = await req1.post('/api/incidents').send({
-      lng: -122.415,
-      lat: 37.778,
+      lng: 83.3065,
+      lat: 17.7285,
       emergencyType: 'CARDIAC',
     });
     const incId = sos.body.incident._id;

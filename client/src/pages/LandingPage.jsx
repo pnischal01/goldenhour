@@ -196,12 +196,12 @@ export function LandingPage() {
         </div>
 
         <LiveMap
-          center={[-122.411, 37.783]}
-          incidentCoords={[-122.416, 37.779]}
-          ambulanceCoords={[-122.411, 37.783]}
+          center={[83.308, 17.719]}
+          incidentCoords={[83.3065, 17.7265]}
+          ambulanceCoords={[83.311, 17.721]}
           ambulanceLabel="AMB-101 (Sim)"
-          hospitalCoords={[-122.404, 37.789]}
-          hospitalLabel="Metro Cardiac Center"
+          hospitalCoords={[83.3046, 17.7072]}
+          hospitalLabel="King George Hospital (KGH)"
           heightClass="h-80 sm:h-96"
         />
       </section>

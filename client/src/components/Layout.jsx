@@ -26,7 +26,7 @@ export function Layout({ children }) {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 text-gray-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-gray-50 text-gray-900 dark:bg-slate-950 dark:text-slate-100">
       <div
         role="banner"
         aria-label="Simulation Notice"
