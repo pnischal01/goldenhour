@@ -4,7 +4,11 @@ import { Ambulance, Incident, ACTIVE_INCIDENT_STATUSES } from '../models/index.j
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { computeIncidentEta, getPopulatedIncident } from '../services/dispatchService.js';
+import {
+  computeIncidentEta,
+  getPopulatedIncident,
+  processNoAmbulanceQueue,
+} from '../services/dispatchService.js';
 import { getNotifier } from '../realtime/bus.js';
 
 const router = express.Router();
@@ -95,6 +99,9 @@ router.patch(
           409,
           'AMBULANCE_BUSY'
         );
+      }
+      if (ambulance.status === 'AVAILABLE') {
+        await processNoAmbulanceQueue();
       }
       return res.json({ ambulance });
     } catch (err) {

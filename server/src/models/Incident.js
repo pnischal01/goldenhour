@@ -35,7 +35,13 @@ export const VALID_TRANSITIONS = {
   TRANSPORTING: ['HANDED_OVER'],
   HANDED_OVER: [],
   CANCELLED: [],
-  NO_AMBULANCE: [],
+  NO_AMBULANCE: ['REQUESTED', 'OFFERED', 'CANCELLED'],
+};
+
+export const SEVERITY_PRIORITY = {
+  CRITICAL: 1,
+  HIGH: 2,
+  MODERATE: 3,
 };
 
 const incidentSchema = new mongoose.Schema(
@@ -54,6 +60,24 @@ const incidentSchema = new mongoose.Schema(
       type: String,
       enum: ['CRITICAL', 'HIGH', 'MODERATE'],
       default: 'HIGH',
+    },
+    priorityRank: {
+      type: Number,
+      default: 2,
+    },
+    retryCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    maxRetries: {
+      type: Number,
+      default: 3,
+      min: 0,
+    },
+    nextRetryAt: {
+      type: Date,
+      default: null,
     },
     notes: {
       type: String,
@@ -155,6 +179,7 @@ const incidentSchema = new mongoose.Schema(
 incidentSchema.index({ location: '2dsphere' });
 incidentSchema.index({ status: 1, offerExpiresAt: 1 });
 incidentSchema.index({ hospitalStatus: 1, hospitalOfferExpiresAt: 1 });
+incidentSchema.index({ status: 1, retryCount: 1, priorityRank: 1, createdAt: 1 });
 incidentSchema.index(
   { requesterId: 1 },
   {

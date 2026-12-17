@@ -36,4 +36,5 @@ export const env = {
   osrmTimeoutMs: Number(process.env.OSRM_TIMEOUT_MS || 2500),
   osrmMinIntervalMs: Number(process.env.OSRM_MIN_INTERVAL_MS || 1100),
   osrmCacheTtlMs: Number(process.env.OSRM_CACHE_TTL_MS || 30000),
+  maxDispatchRetries: Number(process.env.MAX_DISPATCH_RETRIES || 3),
 };

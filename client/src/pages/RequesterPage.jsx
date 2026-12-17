@@ -365,8 +365,13 @@ export function RequesterPage() {
               )}
 
               {incident.status === 'NO_AMBULANCE' && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-200 text-xs">
-                  No ambulances are currently available. Please try again shortly.
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-200 text-xs space-y-1">
+                  <div>
+                    No ambulances are currently available.
+                    {incident.retryCount < incident.maxRetries
+                      ? ` Queued for automatic retry when a unit frees up (${incident.retryCount}/${incident.maxRetries} retries used).`
+                      : ` Automatic retry limit reached (${incident.retryCount}/${incident.maxRetries}).`}
+                  </div>
                 </div>
               )}
 

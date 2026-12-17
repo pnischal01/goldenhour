@@ -7,5 +7,6 @@ export {
   ACTIVE_INCIDENT_STATUSES,
   EMERGENCY_TYPES,
   VALID_TRANSITIONS,
+  SEVERITY_PRIORITY,
 } from './Incident.js';
 export { IncidentEvent } from './IncidentEvent.js';

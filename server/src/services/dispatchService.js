@@ -4,6 +4,7 @@ import {
   Hospital,
   ACTIVE_INCIDENT_STATUSES,
   VALID_TRANSITIONS,
+  SEVERITY_PRIORITY,
 } from '../models/index.js';
 import { AppError } from '../utils/errors.js';
 import { env } from '../config/env.js';
@@ -82,6 +83,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
   }
 
   if (!claimedAmbulance) {
+    const hadDeclines = (incident.declinedAmbulanceIds || []).length > 0;
     const updated = await Incident.findOneAndUpdate(
       { _id: incident._id, status: 'REQUESTED' },
       {
@@ -89,6 +91,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
           status: 'NO_AMBULANCE',
           offeredAmbulanceId: null,
           offerExpiresAt: null,
+          nextRetryAt: hadDeclines ? new Date(Date.now() + 5000) : null,
         },
       },
       { returnDocument: 'after' }
@@ -186,6 +189,8 @@ export async function createSosIncident({
       requesterId,
       emergencyType,
       severity,
+      priorityRank: SEVERITY_PRIORITY[severity] || 2,
+      maxRetries: env.maxDispatchRetries,
       notes,
       address,
       status: 'REQUESTED',
@@ -513,10 +518,100 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
     actorRole: actor.role,
   });
 
+  if (nextStatus === 'HANDED_OVER' || nextStatus === 'CANCELLED') {
+    await processNoAmbulanceQueue();
+  }
+
   const populated = await getPopulatedIncident(updated._id);
   getNotifier().emitIncidentUpdate(populated);
   getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: updated._id.toString() });
   return populated;
+}
+
+/**
+ * Retries queued NO_AMBULANCE incidents when ambulances become available:
+ * CRITICAL first, then HIGH, then MODERATE, and oldest first within each priority,
+ * bounded by maxRetries and atomic claim preconditions.
+ */
+export async function processNoAmbulanceQueue({
+  offerTimeoutMs = env.offerTimeoutMs,
+} = {}) {
+  const availableCount = await Ambulance.countDocuments({
+    status: 'AVAILABLE',
+    activeIncidentId: null,
+  });
+  if (availableCount === 0) return [];
+
+  const now = new Date();
+  const candidates = await Incident.find({
+    status: 'NO_AMBULANCE',
+    $expr: { $lt: ['$retryCount', '$maxRetries'] },
+    $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: now } }],
+  })
+    .sort({ priorityRank: 1, createdAt: 1 })
+    .limit(10);
+
+  const retriedResults = [];
+  for (const candidate of candidates) {
+    const stillAvailable = await Ambulance.exists({
+      status: 'AVAILABLE',
+      activeIncidentId: null,
+    });
+    if (!stillAvailable) break;
+
+    if (candidate.requesterId) {
+      const hasOtherActive = await Incident.exists({
+        _id: { $ne: candidate._id },
+        requesterId: candidate.requesterId,
+        status: { $in: ACTIVE_INCIDENT_STATUSES },
+      });
+      if (hasOtherActive) {
+        await Incident.findByIdAndUpdate(candidate._id, {
+          $set: { retryCount: candidate.maxRetries },
+        });
+        continue;
+      }
+    }
+
+    const claimed = await Incident.findOneAndUpdate(
+      {
+        _id: candidate._id,
+        status: 'NO_AMBULANCE',
+        retryCount: candidate.retryCount,
+        $expr: { $lt: ['$retryCount', '$maxRetries'] },
+      },
+      {
+        $set: {
+          status: 'REQUESTED',
+          declinedAmbulanceIds: [],
+          offeredAmbulanceId: null,
+          offerExpiresAt: null,
+          nextRetryAt: null,
+        },
+        $inc: { retryCount: 1 },
+      },
+      { returnDocument: 'after' }
+    );
+
+    if (!claimed) continue;
+
+    await logIncidentEvent({
+      incidentId: claimed._id,
+      eventType: 'NO_AMBULANCE_RETRY',
+      fromStatus: 'NO_AMBULANCE',
+      toStatus: 'REQUESTED',
+      metadata: {
+        retryCount: claimed.retryCount,
+        maxRetries: claimed.maxRetries,
+        severity: claimed.severity,
+      },
+    });
+
+    const result = await offerNearestAmbulance(claimed._id, { offerTimeoutMs });
+    if (result) retriedResults.push(result);
+  }
+
+  return retriedResults;
 }
 
 let sweeperInterval = null;
@@ -526,6 +621,7 @@ export function startDispatchSweeper({ intervalMs = 1000 } = {}) {
   const sweep = async () => {
     await processExpiredOffers();
     await processExpiredHospitalRequests();
+    await processNoAmbulanceQueue();
   };
   // Run immediately on startup so offers/pre-alerts expired during downtime recover right away.
   sweep().catch((err) => {
