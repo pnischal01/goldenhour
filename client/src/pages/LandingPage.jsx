@@ -1,0 +1,347 @@
+import { Link } from 'react-router-dom';
+import {
+  Siren,
+  Truck,
+  Building2,
+  Shield,
+  Clock,
+  MapPin,
+  BedDouble,
+  Radio,
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { LiveMap } from '../components/LiveMap.jsx';
+
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'SOS Request',
+    description:
+      'A citizen requester pins their coordinates, selects emergency type and severity, and triggers an SOS dispatch request.',
+  },
+  {
+    step: '02',
+    title: 'Atomic Ambulance Dispatch',
+    description:
+      'GoldenHour locates the nearest available ambulance via 2dsphere geospatial search and sends an exclusive 20-second offer.',
+  },
+  {
+    step: '03',
+    title: 'Hospital Coordination',
+    description:
+      'Hospitals are ranked by distance, specialty match, and live regular/ICU bed capacity—reserving a bed atomically on acceptance.',
+  },
+  {
+    step: '04',
+    title: 'Live Tracking & Handover',
+    description:
+      'Authenticated Socket.IO rooms stream ambulance GPS movement and distance-based ETA estimates through arrival and patient handover.',
+  },
+];
+
+const USER_ROLES = [
+  {
+    name: 'Requester',
+    icon: Siren,
+    accent: 'text-red-400',
+    description:
+      'Trigger simulated SOS dispatches, watch live ambulance arrival and ETA on the map, and follow every dispatch status milestone.',
+  },
+  {
+    name: 'Driver',
+    icon: Truck,
+    accent: 'text-cyan-400',
+    description:
+      'Accept or decline 20-second offers, run the built-in GPS route simulator, rank ready hospitals, and advance field status.',
+  },
+  {
+    name: 'Hospital',
+    icon: Building2,
+    accent: 'text-emerald-400',
+    description:
+      'Receive inbound transfer requests, atomically reserve regular or ICU beds without overbooking, and manage live bed capacity.',
+  },
+  {
+    name: 'Admin',
+    icon: Shield,
+    accent: 'text-amber-400',
+    description:
+      'Monitor all active dispatches, MongoDB-aggregated response times, status breakdowns, hotspot maps, and audit event logs.',
+  },
+];
+
+const KEY_FEATURES = [
+  {
+    title: 'Real-Time Socket.IO Tracking',
+    description: 'Authenticated incident rooms push live coordinates and resync state automatically on reconnect.',
+    icon: Radio,
+  },
+  {
+    title: 'Atomic Dispatch & 20s Expiry',
+    description: 'Prevents double-booking one ambulance and automatically reassigns timed-out or declined offers.',
+    icon: Clock,
+  },
+  {
+    title: 'Hospital Bed Locking',
+    description: 'Ranks facilities by distance, ICU/regular beds, and specialty while preventing capacity races.',
+    icon: BedDouble,
+  },
+  {
+    title: 'Distance-Based Live ETA',
+    description: 'Displays labelled Haversine distance and estimated travel time during dispatch and transport.',
+    icon: MapPin,
+  },
+  {
+    title: 'End-to-End Audit Timeline',
+    description: 'Every status transition, offer, decline, and hospital reservation is recorded in incidentEvents.',
+    icon: CheckCircle2,
+  },
+  {
+    title: 'Aggregated Command Analytics',
+    description: 'Stage-by-stage response time charts and coordinate-binned incident hotspots for dispatch admins.',
+    icon: Activity,
+  },
+];
+
+const PLATFORM_METRICS = [
+  { label: 'Offer Response Window', value: '20s', detail: 'DB-persisted & restart-safe auto-reassignment' },
+  { label: 'Coordinated Roles', value: '4', detail: 'Requester, Driver, Hospital & Admin consoles' },
+  { label: 'Concurrency Safety', value: '100%', detail: 'Atomic ambulance claims & bed reservations' },
+  { label: 'Zero-Config Mode', value: 'Built-in', detail: 'In-memory MongoDB replica set & auto-seed' },
+];
+
+export function LandingPage() {
+  const { user } = useAuth();
+
+  return (
+    <div className="space-y-16 pb-8">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-red-950/30 px-6 py-16 sm:py-20 text-center shadow-2xl">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-[36rem] rounded-full bg-red-600/15 blur-3xl"
+        />
+
+        <div className="relative z-10 max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold mb-6">
+            <Activity className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>GoldenHour Emergency Dispatch &amp; Hospital Readiness Simulation</span>
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-6">
+            Every Second Matters.{' '}
+            <span className="text-red-500">Every Life Counts.</span>
+          </h1>
+
+          <p className="text-base sm:text-lg text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
+            GoldenHour connects citizen requesters, ambulance drivers, and hospital readiness
+            teams in real time—giving hospitals visibility to prepare beds before the ambulance
+            even arrives.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            {user ? (
+              <Link
+                to={`/${user.role}`}
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-red-600/25 transition"
+              >
+                <span>Open {user.role} Console</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-lg shadow-red-600/25 transition"
+                >
+                  <Siren className="w-4 h-4" aria-hidden="true" />
+                  <span>Request Emergency Help (Sign Up)</span>
+                </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-2 border-2 border-red-500/70 hover:bg-red-600/15 text-white px-6 py-3 rounded-xl font-semibold transition"
+                >
+                  <span>Sign In to Console</span>
+                </Link>
+                <a
+                  href="#workflow"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white px-4 py-3 transition"
+                >
+                  <span>Explore Platform</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Live Map Preview */}
+      <section aria-labelledby="map-preview-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="map-preview-heading" className="text-2xl font-bold text-white">
+              Live Dispatch Topology Preview
+            </h2>
+            <p className="text-sm text-slate-400">
+              Sample geospatial view linking an SOS pin, active ambulance unit, and receiving hospital.
+            </p>
+          </div>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+            Powered by Leaflet &amp; OpenStreetMap
+          </span>
+        </div>
+
+        <LiveMap
+          center={[-122.411, 37.783]}
+          incidentCoords={[-122.416, 37.779]}
+          ambulanceCoords={[-122.411, 37.783]}
+          ambulanceLabel="AMB-101 (Sim)"
+          hospitalCoords={[-122.404, 37.789]}
+          hospitalLabel="Metro Cardiac Center"
+          heightClass="h-80 sm:h-96"
+        />
+      </section>
+
+      {/* Workflow ("How It Works") */}
+      <section id="workflow" aria-labelledby="workflow-heading" className="space-y-6">
+        <div className="text-center max-w-xl mx-auto">
+          <h2 id="workflow-heading" className="text-2xl sm:text-3xl font-bold text-white">
+            How It Works
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            A deterministic dispatch state machine from SOS creation to hospital handover.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          {WORKFLOW_STEPS.map((item) => (
+            <div
+              key={item.step}
+              className="bg-slate-900 p-6 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition"
+            >
+              <div className="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">
+                Step {item.step}
+              </div>
+              <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
+              <p className="text-sm text-slate-300 leading-relaxed">{item.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* User Roles */}
+      <section aria-labelledby="roles-heading" className="space-y-6">
+        <div className="text-center max-w-xl mx-auto">
+          <h2 id="roles-heading" className="text-2xl sm:text-3xl font-bold text-white">
+            Four Coordinated User Roles
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Public registration creates Citizen Requester accounts; demo Driver, Hospital, and Admin accounts are seeded locally.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          {USER_ROLES.map((role) => {
+            const Icon = role.icon;
+            return (
+              <div
+                key={role.name}
+                className="bg-slate-900 p-6 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition flex items-start gap-4"
+              >
+                <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 shrink-0">
+                  <Icon className={`w-5 h-5 ${role.accent}`} aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white mb-1">{role.name}</h3>
+                  <p className="text-sm text-slate-300 leading-relaxed">{role.description}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Key Features */}
+      <section aria-labelledby="features-heading" className="space-y-6">
+        <div className="text-center max-w-xl mx-auto">
+          <h2 id="features-heading" className="text-2xl sm:text-3xl font-bold text-white">
+            Key Platform Capabilities
+          </h2>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {KEY_FEATURES.map((feat) => {
+            const Icon = feat.icon;
+            return (
+              <div
+                key={feat.title}
+                className="bg-slate-900 p-5 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 hover:border-l-red-500 transition space-y-2.5"
+              >
+                <Icon className="w-6 h-6 text-red-500" aria-hidden="true" />
+                <h3 className="font-semibold text-white">{feat.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{feat.description}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Architecture & Prototype Metrics */}
+      <section
+        aria-labelledby="stats-heading"
+        className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 space-y-8"
+      >
+        <div className="text-center max-w-xl mx-auto">
+          <h2 id="stats-heading" className="text-2xl sm:text-3xl font-bold text-white">
+            Built for Reliability Under Load
+          </h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Engineered with MongoDB 2dsphere geospatial queries, atomic locking, and real-time WebSockets.
+          </p>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {PLATFORM_METRICS.map((m) => (
+            <div
+              key={m.label}
+              className="bg-slate-950 p-5 rounded-2xl border border-slate-800 border-l-4 border-l-red-600 text-center space-y-1.5"
+            >
+              <div className="text-3xl font-extrabold text-white">{m.value}</div>
+              <div className="text-sm font-semibold text-red-400">{m.label}</div>
+              <p className="text-xs text-slate-400">{m.detail}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-4 pt-2">
+          <Link
+            to={user ? `/${user.role}` : '/register'}
+            className="bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold transition"
+          >
+            {user ? 'Go to Dashboard' : 'Create Requester Account'}
+          </Link>
+          {!user && (
+            <Link
+              to="/login"
+              className="border-2 border-red-500/70 hover:bg-red-600/15 text-white px-6 py-3 rounded-xl font-semibold transition"
+            >
+              Sign In with Demo Account
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-800 pt-8 text-center text-xs sm:text-sm text-slate-500 space-y-1">
+        <p>GoldenHour — Emergency Ambulance Dispatch &amp; Hospital Readiness Prototype.</p>
+        <p className="text-amber-400/80">
+          Simulation only — not connected to any real emergency dispatch or hospital system.
+        </p>
+      </footer>
+    </div>
+  );
+}

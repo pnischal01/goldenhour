@@ -29,7 +29,7 @@ export function Layout({ children }) {
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link
-            to={user ? ROLE_HOME[user.role] || '/' : '/'}
+            to="/"
             className="flex items-center gap-2.5 font-bold text-lg tracking-tight text-white hover:opacity-90"
           >
             <span className="p-1.5 rounded-lg bg-red-600 text-white">
@@ -44,6 +44,12 @@ export function Layout({ children }) {
           <nav aria-label="Primary navigation" className="flex items-center gap-3">
             {user ? (
               <>
+                <Link
+                  to={ROLE_HOME[user.role] || '/'}
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium bg-red-600/20 hover:bg-red-600/30 text-red-200 border border-red-500/40 transition"
+                >
+                  Console
+                </Link>
                 <span className="hidden md:flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
                   {user.role === 'requester' && <Siren className="w-3.5 h-3.5 text-red-400" />}
                   {user.role === 'driver' && <Truck className="w-3.5 h-3.5 text-cyan-400" />}

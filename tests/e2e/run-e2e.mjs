@@ -101,6 +101,12 @@ async function run() {
     const { ctx: hospCtx, page: hospPage } = await createRolePage();
     const { ctx: adminCtx, page: adminPage } = await createRolePage();
 
+    // 0. Verify common landing page renders at '/' before sign-up/login
+    await reqPage.goto(CLIENT_URL, { waitUntil: 'networkidle' });
+    await reqPage.waitForSelector('text=Every Second Matters.');
+    await reqPage.waitForSelector('text=How It Works');
+    console.log('[e2e] Common landing page verified at /');
+
     // 1. Requester logs in & triggers SOS
     await loginInPage(reqPage, 'requester@goldenhour.demo', DEMO_PASSWORD);
     await reqPage.waitForURL('**/requester');
