@@ -519,6 +519,14 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
               bedReservedType: 'NONE',
             }
           : {}),
+        ...(nextStatus === 'HANDED_OVER' && incident.hospitalStatus === 'REQUESTED'
+          ? {
+              requestedHospitalId: null,
+              hospitalOfferExpiresAt: null,
+              hospitalStatus: 'NONE',
+              bedReservedType: 'NONE',
+            }
+          : {}),
         ...timestampField,
       },
     },

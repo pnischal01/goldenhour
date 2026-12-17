@@ -150,16 +150,19 @@ router.get('/active', requireAuth, async (req, res, next) => {
         return res.json({ incidents: [] });
       }
       const incidents = await Incident.find({
+        status: { $in: ACTIVE_INCIDENT_STATUSES },
         $or: [
           { requestedHospitalId: req.user.hospitalId, hospitalStatus: 'REQUESTED' },
-          { assignedHospitalId: req.user.hospitalId, status: { $in: ACTIVE_INCIDENT_STATUSES } },
+          { assignedHospitalId: req.user.hospitalId },
         ],
       })
         .sort({ createdAt: -1 })
         .populate('assignedAmbulanceId', 'callSign vehicleType location')
         .populate('requesterId', 'name phone');
 
-      return res.json({ incidents });
+      return res.json({
+        incidents: incidents.map((i) => sanitizeIncidentForUser(i, req.user)),
+      });
     }
 
     // Admin

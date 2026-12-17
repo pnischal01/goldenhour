@@ -6,7 +6,7 @@
 
 | Suite / Command | Result | Details |
 |---|---|---|
-| `npm --workspace=server test` | **PASSED** | 10 test files, 39 integration/unit tests passed |
+| `npm --workspace=server test` | **PASSED** | 10 test files, 40 integration/unit tests passed |
 | `npm --workspace=client test` | **PASSED** | 1 test file, 3 UI/component tests passed |
 | `npm run build` | **PASSED** | Vite production bundle built cleanly with route code-splitting |
 | `npm run test:e2e` | **PASSED** | Full multi-role headless Chrome E2E flow passed with 0 page errors |
@@ -52,50 +52,66 @@ found 0 vulnerabilities
 
  RUN  v5.1.2 C:/Users/potla/Desktop/emergency_ambulance dispatch/server
 
- ✓ tests/dispatch.test.js (8 tests) 4292ms
+ ✓ tests/hospitals.test.js (8 tests) 11245ms
+   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection (8)
+     ✓ ranks hospitals by distance, free beds, ICU and specialty 688ms
+     ✓ handles hospital request, decline, and accept with bed reservation 1231ms
+     ✓ prevents hospital bed overbooking under concurrent accepts for the last free bed 1520ms
+     ✓ rejects invalid capacity updates and cross-hospital edits 549ms
+     ✓ auto pre-alerts best hospital on ambulance assignment, handles timeout/decline reassignment, and handles NO_HOSPITAL 1774ms
+     ✓ supports driver override with prior bed release, blocks duplicate reservation, and releases bed on cancel 1308ms
+     ✓ recovers expired hospital pre-alerts via processExpiredHospitalRequests 873ms
+     ✓ clears pending hospital pre-alert on HANDED_OVER and excludes inactive incidents from /api/hospitals/me 978ms
+ ✓ tests/dispatch.test.js (8 tests) 9300ms
    ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions (8)
-     ✓ enforces role access on SOS creation and driver actions 411ms
-     ✓ offers the nearest available ambulance with a ~20s DB expiry and prevents unauthorized viewing 348ms
-     ✓ prevents two concurrent SOS requests from claiming the single available ambulance 345ms
-     ✓ rejects driver accept after 20s expiry and reassigns to next nearest ambulance 391ms
-     ✓ reassigns on decline and transitions to NO_AMBULANCE when all ambulances decline 678ms
-     ✓ rejects invalid state transitions and supports full valid dispatch lifecycle 432ms
- ✓ tests/hospitals.test.js (7 tests) 5506ms
-   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection (7)
-     ✓ ranks hospitals by distance, free beds, ICU and specialty 303ms
-     ✓ handles hospital request, decline, and accept with bed reservation 638ms
-     ✓ prevents hospital bed overbooking under concurrent accepts for the last free bed 757ms
-     ✓ auto pre-alerts best hospital on ambulance assignment, handles timeout/decline reassignment, and handles NO_HOSPITAL 1365ms
-     ✓ supports driver override with prior bed release, blocks duplicate reservation, and releases bed on cancel 703ms
-     ✓ recovers expired hospital pre-alerts via processExpiredHospitalRequests 379ms
- ✓ tests/realtime.test.js (3 tests) 2323ms
-   ✓ Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync (3)
-     ✓ blocks unauthorized user from joining an incident room and receiving broadcasts 540ms
-     ✓ broadcasts live ambulance location and ETA to authorized room and resyncs on reconnect 567ms
- ✓ tests/demoMode.test.js (3 tests) 2317ms
-   ✓ Phase 7: Admin-Only Guided Demo Mode (3)
-     ✓ denies non-admin roles from running demo mode 463ms
-     ✓ executes full guided demo scenario using only tagged demo data without touching live fleet 556ms
- ✓ tests/retryQueue.test.js (4 tests) 2713ms
-   ✓ Phase 4: NO_AMBULANCE Retry Queue, Priority Order & Limits (4)
-     ✓ retries NO_AMBULANCE critical first then oldest when an ambulance becomes AVAILABLE 571ms
-     ✓ triggers retry queue on handover and enforces maxRetries limit 615ms
- ✓ tests/patientDetails.test.js (1 test) 2053ms
+     ✓ enforces role access on SOS creation and driver actions 854ms
+     ✓ enforces one active incident per requester 778ms
+     ✓ offers the nearest available ambulance with a ~20s DB expiry and prevents unauthorized viewing 805ms
+     ✓ prevents two concurrent SOS requests from claiming the single available ambulance 691ms
+     ✓ rejects driver accept after 20s expiry and reassigns to next nearest ambulance 847ms
+     ✓ recovers expired offers stored in DB on startup sweep 535ms
+     ✓ reassigns on decline and transitions to NO_AMBULANCE when all ambulances decline 1285ms
+     ✓ rejects invalid state transitions and supports full valid dispatch lifecycle 868ms
+ ✓ tests/patientDetails.test.js (1 test) 3184ms
    ✓ Phase 5: Patient Pre-Arrival Details & Visibility Controls (1)
-     ✓ hides patientDetails from offered-but-unassigned driver and exposes only to requester, assigned driver, hospital and admin 1026ms
- ✓ tests/auth.test.js (6 tests) 2252ms
- ✓ tests/guest.test.js (2 tests) 1737ms
+     ✓ hides patientDetails from offered-but-unassigned driver and exposes only to requester, assigned driver, hospital and admin 1767ms
+ ✓ tests/retryQueue.test.js (4 tests) 5859ms
+   ✓ Phase 4: NO_AMBULANCE Retry Queue, Priority Order & Limits (4)
+     ✓ retries NO_AMBULANCE critical first then oldest when an ambulance becomes AVAILABLE 1403ms
+     ✓ triggers retry queue on handover and enforces maxRetries limit 1305ms
+     ✓ handles concurrent queue sweeps atomically without double-claiming one ambulance 522ms
+     ✓ allows cancelling a NO_AMBULANCE incident while rejecting invalid transitions 625ms
+ ✓ tests/realtime.test.js (3 tests) 4586ms
+   ✓ Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync (3)
+     ✓ rejects unauthenticated socket connections 410ms
+     ✓ blocks unauthorized user from joining an incident room and receiving broadcasts 1140ms
+     ✓ broadcasts live ambulance location and ETA to authorized room and resyncs on reconnect 1005ms
+ ✓ tests/auth.test.js (6 tests) 4229ms
+   ✓ Phase 1: Auth, Security & Role Access (6)
+     ✓ registers a new user and forces role=requester even if role=admin is supplied 491ms
+     ✓ rejects duplicate email registration with 409 362ms
+     ✓ rejects invalid input on register and login with 400 339ms
+     ✓ logs in seeded accounts, verifies /me, and logs out clearing cookie 540ms
+     ✓ rejects wrong password with 401 460ms
+ ✓ tests/demoMode.test.js (3 tests) 4082ms
+   ✓ Phase 7: Admin-Only Guided Demo Mode (3)
+     ✓ denies non-admin roles from running demo mode 740ms
+     ✓ disables demo mode in production 574ms
+     ✓ executes full guided demo scenario using only tagged demo data without touching live fleet 1062ms
+ ✓ tests/guest.test.js (2 tests) 3307ms
    ✓ Phase 6: Guest SOS, Short-Lived Scoped Token, Duplicate & Rate-Limit Protection (2)
-     ✓ creates guest SOS without registration, scopes token to that single incident, and enforces duplicate protection 458ms
- ✓ tests/admin.test.js (2 tests) 1668ms
+     ✓ creates guest SOS without registration, scopes token to that single incident, and enforces duplicate protection 998ms
+     ✓ enforces strict rate limits on POST /api/guest/sos 483ms
+ ✓ tests/admin.test.js (2 tests) 2954ms
    ✓ Phase 5: Admin Dashboard & Aggregation Pipelines (2)
-     ✓ denies non-admin roles access to /api/admin endpoints 354ms
- ✓ tests/routing.test.js (3 tests) 43ms
+     ✓ denies non-admin roles access to /api/admin endpoints 645ms
+     ✓ returns aggregated status counts, response times, hotspots, and filtered incidents 551ms
+ ✓ tests/routing.test.js (3 tests) 55ms
 
  Test Files  10 passed (10)
-      Tests  39 passed (39)
-   Start at  18:42:57
-   Duration  45.87s (tests 57%, import 42%)
+      Tests  40 passed (40)
+   Start at  18:51:53
+   Duration  76.63s (tests 67%, import 32%)
 
 
 > goldenhour-client@1.0.0 test
@@ -104,12 +120,14 @@ found 0 vulnerabilities
 
  RUN  v5.1.2 C:/Users/potla/Desktop/emergency_ambulance dispatch/client
 
- ✓ src/App.test.jsx (3 tests) 227ms
+ ✓ src/App.test.jsx (3 tests) 356ms
+   ✓ GoldenHour Client UI & Phase 8 Polish (3)
+     ✓ renders light theme by default, landing page at root, and toggles to dark mode 318ms
 
  Test Files  1 passed (1)
       Tests  3 passed (3)
-   Start at  18:43:44
-   Duration  5.13s (import 64%, environment 28%, tests 5%, transform 3%)
+   Start at  18:53:12
+   Duration  8.13s (import 72%, environment 21%, tests 5%, transform 1%, worker 1%)
 ```
 
 ### 3. `npm run build`
@@ -128,22 +146,22 @@ rendering chunks...
 computing gzip size...
 dist/index.html                             0.97 kB │ gzip:   0.51 kB
 dist/assets/index-CKSA5b20.css             52.07 kB │ gzip:  12.66 kB
-dist/assets/x-BABznXk6.js                   0.16 kB │ gzip:   0.15 kB
-dist/assets/circle-x-CxDCJrp8.js            0.20 kB │ gzip:   0.18 kB
-dist/assets/refresh-cw-Cvip_ocZ.js          0.32 kB │ gzip:   0.23 kB
-dist/assets/IncidentTimeline-z3eeXXXb.js    0.84 kB │ gzip:   0.46 kB
-dist/assets/CountdownRing-1UcItXOn.js       0.90 kB │ gzip:   0.52 kB
-dist/assets/SeverityBadge-EfaFVeLe.js       2.53 kB │ gzip:   0.92 kB
-dist/assets/HospitalPage-XTRgPbjG.js        8.35 kB │ gzip:   2.50 kB
-dist/assets/AdminPage-DzNSC6E7.js          12.05 kB │ gzip:   3.28 kB
-dist/assets/GuestSosPage-C12O9Ig1.js       14.68 kB │ gzip:   4.32 kB
-dist/assets/RequesterPage-DZu7Dagy.js      17.37 kB │ gzip:   4.57 kB
-dist/assets/DriverPage-BtVGb-jO.js         17.68 kB │ gzip:   5.08 kB
-dist/assets/index-Cw-39bXC.js              83.24 kB │ gzip:  25.19 kB
+dist/assets/x-BV0zIoBX.js                   0.16 kB │ gzip:   0.15 kB
+dist/assets/circle-x-DcbcBlTQ.js            0.20 kB │ gzip:   0.18 kB
+dist/assets/refresh-cw-C8C6bze7.js          0.32 kB │ gzip:   0.23 kB
+dist/assets/IncidentTimeline-Q_5PtyK-.js    0.84 kB │ gzip:   0.46 kB
+dist/assets/CountdownRing-C396-Mra.js       0.90 kB │ gzip:   0.52 kB
+dist/assets/SeverityBadge-CY7OTVfT.js       2.53 kB │ gzip:   0.92 kB
+dist/assets/HospitalPage-dQrgXXPX.js        8.63 kB │ gzip:   2.61 kB
+dist/assets/AdminPage-CB2J9xpd.js          12.05 kB │ gzip:   3.28 kB
+dist/assets/GuestSosPage-Chur6Fn-.js       14.68 kB │ gzip:   4.32 kB
+dist/assets/RequesterPage-DSlO27Nv.js      17.37 kB │ gzip:   4.57 kB
+dist/assets/DriverPage-BEHhQJM8.js         17.68 kB │ gzip:   5.08 kB
+dist/assets/index-CsIKruds.js              83.24 kB │ gzip:  25.19 kB
 dist/assets/vendor-leaflet-B7rZ0Bz1.js    149.43 kB │ gzip:  43.24 kB
 dist/assets/vendor-react-C_YoUVRf.js      180.29 kB │ gzip:  59.43 kB
 dist/assets/vendor-recharts-BUAvc2a3.js   395.41 kB │ gzip: 108.66 kB
-✓ built in 6.70s
+✓ built in 11.76s
 ```
 
 ### 4. `npm run test:e2e`
@@ -153,7 +171,7 @@ dist/assets/vendor-recharts-BUAvc2a3.js   395.41 kB │ gzip: 108.66 kB
 
 [e2e] Using browser: C:\Program Files\Google\Chrome\Application\chrome.exe
 [CLIENT] 
-  VITE v7.3.8  ready in 526 ms
+  VITE v7.3.8  ready in 535 ms
 
 [CLIENT]   ➜  Local:   http://localhost:5174/
   ➜  Network: use --host to expose

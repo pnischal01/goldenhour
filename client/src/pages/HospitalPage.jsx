@@ -42,6 +42,20 @@ export function HospitalPage() {
   }, []);
 
   useEffect(() => {
+    const hasExpiredPending = incidents.some(
+      (inc) =>
+        inc.hospitalStatus === 'REQUESTED' &&
+        inc.hospitalOfferExpiresAt &&
+        new Date(inc.hospitalOfferExpiresAt).getTime() <= nowMs
+    );
+    if (!hasExpiredPending) return undefined;
+    const timer = setTimeout(() => {
+      loadData();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [incidents, nowMs, loadData]);
+
+  useEffect(() => {
     loadData();
   }, [loadData]);
 
@@ -256,8 +270,9 @@ export function HospitalPage() {
                       )}
                   </div>
 
-                  {inc.hospitalStatus === 'REQUESTED' && (
-                    <div className="flex items-center gap-2">
+                  {inc.hospitalStatus === 'REQUESTED' &&
+                    !['HANDED_OVER', 'CANCELLED', 'NO_AMBULANCE'].includes(inc.status) && (
+                      <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleRespond(inc._id, 'ACCEPT')}

@@ -326,4 +326,31 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
     expect(updated.hospitalStatus).toBe('REQUESTED');
     expect(updated.requestedHospitalId._id).not.toBe(firstHospId);
   });
+
+  it('clears pending hospital pre-alert on HANDED_OVER and excludes inactive incidents from /api/hospitals/me', async () => {
+    const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
+    const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
+    const { agent: hosp1 } = await loginAgent(app, 'hospital1@goldenhour.demo', demoPassword);
+
+    const sos = await req1.post('/api/incidents').send({
+      lng: 83.3065,
+      lat: 17.7285,
+      emergencyType: 'CARDIAC',
+      severity: 'HIGH',
+    });
+    const incId = sos.body.incident._id;
+    const acc = await driver1.post(`/api/incidents/${incId}/accept`);
+    expect(acc.body.incident.hospitalStatus).toBe('REQUESTED');
+
+    // Driver completes full flow without hospital ever responding
+    await driver1.patch(`/api/incidents/${incId}/status`).send({ status: 'ARRIVED' });
+    await driver1.patch(`/api/incidents/${incId}/status`).send({ status: 'TRANSPORTING' });
+    const ho = await driver1.patch(`/api/incidents/${incId}/status`).send({ status: 'HANDED_OVER' });
+    expect(ho.status).toBe(200);
+    expect(ho.body.incident.hospitalStatus).toBe('NONE');
+
+    const hospMe = await hosp1.get('/api/hospitals/me');
+    expect(hospMe.status).toBe(200);
+    expect(hospMe.body.incidents.some((i) => i._id === incId)).toBe(false);
+  });
 });

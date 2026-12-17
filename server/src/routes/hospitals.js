@@ -53,9 +53,10 @@ router.get('/me', requireAuth, requireRole('hospital'), async (req, res, next) =
     }
     const hospital = await Hospital.findById(req.user.hospitalId);
     const incidents = await Incident.find({
+      status: { $in: ACTIVE_INCIDENT_STATUSES },
       $or: [
         { requestedHospitalId: req.user.hospitalId, hospitalStatus: 'REQUESTED' },
-        { assignedHospitalId: req.user.hospitalId, status: { $in: ACTIVE_INCIDENT_STATUSES } },
+        { assignedHospitalId: req.user.hospitalId },
       ],
     })
       .sort({ createdAt: -1 })
