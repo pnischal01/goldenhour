@@ -157,7 +157,7 @@ export function LandingPage() {
             {user ? (
               <Link
                 to={`/${user.role}`}
-                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition"
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition duration-300"
               >
                 <span>Open {user.role} Console</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -166,14 +166,14 @@ export function LandingPage() {
               <>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition duration-300"
                 >
                   <Siren className="w-4 h-4" aria-hidden="true" />
                   <span>Request Emergency Help (Sign Up)</span>
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
+                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition duration-300"
                 >
                   <span>Sign In to Console</span>
                 </Link>
@@ -232,7 +232,7 @@ export function LandingPage() {
           {WORKFLOW_STEPS.map((item) => (
             <div
               key={item.step}
-              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition"
+              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition duration-300"
             >
               <div className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 mb-1">
                 Step {item.step}
@@ -261,7 +261,7 @@ export function LandingPage() {
             return (
               <div
                 key={role.name}
-                className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition flex items-start gap-4"
+                className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition duration-300 flex items-start gap-4"
               >
                 <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 shrink-0">
                   <Icon className={`w-5 h-5 ${role.accent}`} aria-hidden="true" />
@@ -290,7 +290,7 @@ export function LandingPage() {
             return (
               <div
                 key={feat.title}
-                className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition space-y-2.5"
+                className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition duration-300 space-y-2.5"
               >
                 <Icon className="w-6 h-6 text-red-600 dark:text-red-500" aria-hidden="true" />
                 <h3 className="font-semibold text-gray-900 dark:text-white">{feat.title}</h3>
@@ -319,7 +319,7 @@ export function LandingPage() {
           {PLATFORM_METRICS.map((m) => (
             <div
               key={m.label}
-              className="bg-gray-50 dark:bg-slate-950 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 text-center space-y-1.5"
+              className="bg-gray-50 dark:bg-slate-950 p-5 rounded-2xl border border-gray-200 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition duration-300 text-center space-y-1.5"
             >
               <div className="text-3xl font-extrabold text-gray-900 dark:text-white">{m.value}</div>
               <div className="text-sm font-semibold text-red-600 dark:text-red-400">{m.label}</div>
@@ -331,14 +331,14 @@ export function LandingPage() {
         <div className="flex flex-wrap justify-center gap-4 pt-2">
           <Link
             to={user ? `/${user.role}` : '/register'}
-            className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
+            className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition duration-300"
           >
             {user ? 'Go to Dashboard' : 'Create Requester Account'}
           </Link>
           {!user && (
             <Link
               to="/login"
-              className="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
+              className="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition duration-300"
             >
               Sign In with Demo Account
             </Link>
