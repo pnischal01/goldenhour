@@ -10,36 +10,27 @@ import { env } from '../config/env.js';
 import { getNotifier } from '../realtime/bus.js';
 import { logIncidentEvent, getPopulatedIncident } from './incidentHelpers.js';
 import { autoPreAlertHospital, processExpiredHospitalRequests } from './hospitalService.js';
+import { haversineKm, buildDistanceFallback, getRouteEstimate } from './routingService.js';
 
-export { logIncidentEvent, getPopulatedIncident };
+export { logIncidentEvent, getPopulatedIncident, haversineKm };
 
-/**
- * Haversine distance in kilometers between two [lng, lat] points.
- */
-export function haversineKm([lng1, lat1], [lng2, lat2]) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+export function estimateEtaMinutes(fromCoords, toCoords) {
+  return buildDistanceFallback(fromCoords, toCoords);
 }
 
-/**
- * Distance-based ETA estimate in minutes (assuming average urban emergency speed ~35 km/h).
- */
-export function estimateEtaMinutes(fromCoords, toCoords) {
-  if (!fromCoords || !toCoords) return null;
-  const km = haversineKm(fromCoords, toCoords);
-  const minutes = Math.max(1, Math.round((km / 35) * 60));
-  return {
-    distanceKm: Number(km.toFixed(2)),
-    etaMinutes: minutes,
-    isEstimate: true,
-    label: `Estimated ~${minutes} min (${km.toFixed(1)} km, distance-based)`,
-  };
+export async function computeIncidentEta(incident) {
+  if (!incident) return null;
+  const amb = incident.assignedAmbulanceId || incident.offeredAmbulanceId;
+  const ambCoords = amb?.location?.coordinates;
+  if (!ambCoords) return null;
+
+  if (incident.status === 'TRANSPORTING' && incident.assignedHospitalId?.location?.coordinates) {
+    return getRouteEstimate(ambCoords, incident.assignedHospitalId.location.coordinates);
+  }
+  if (['OFFERED', 'ASSIGNED'].includes(incident.status) && incident.location?.coordinates) {
+    return getRouteEstimate(ambCoords, incident.location.coordinates);
+  }
+  return null;
 }
 
 /**

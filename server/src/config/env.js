@@ -27,4 +27,13 @@ export const env = {
   demoPassword: process.env.DEMO_PASSWORD?.trim() || '',
   offerTimeoutMs: Number(process.env.OFFER_TIMEOUT_MS || 20000),
   hospitalOfferTimeoutMs: Number(process.env.HOSPITAL_OFFER_TIMEOUT_MS || 20000),
+  osrmUrl:
+    process.env.OSRM_URL !== undefined
+      ? process.env.OSRM_URL.trim()
+      : process.env.NODE_ENV === 'test'
+      ? ''
+      : 'https://router.project-osrm.org',
+  osrmTimeoutMs: Number(process.env.OSRM_TIMEOUT_MS || 2500),
+  osrmMinIntervalMs: Number(process.env.OSRM_MIN_INTERVAL_MS || 1100),
+  osrmCacheTtlMs: Number(process.env.OSRM_CACHE_TTL_MS || 30000),
 };

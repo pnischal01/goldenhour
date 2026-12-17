@@ -506,6 +506,7 @@ export function DriverPage() {
             ambulanceLabel={ambulance?.callSign || 'Ambulance'}
             hospitalCoords={incident?.assignedHospitalId?.location?.coordinates || null}
             hospitalLabel={incident?.assignedHospitalId?.name || 'Hospital'}
+            routeGeometry={eta?.geometry || null}
             onSelectLocation={sendLocation}
             heightClass="h-[480px]"
           />

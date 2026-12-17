@@ -4,7 +4,7 @@ import { Ambulance, Incident, ACTIVE_INCIDENT_STATUSES } from '../models/index.j
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { estimateEtaMinutes, getPopulatedIncident } from '../services/dispatchService.js';
+import { computeIncidentEta, getPopulatedIncident } from '../services/dispatchService.js';
 import { getNotifier } from '../realtime/bus.js';
 
 const router = express.Router();
@@ -55,12 +55,7 @@ router.patch(
       if (ambulance?.activeIncidentId) {
         const incident = await getPopulatedIncident(ambulance.activeIncidentId);
         if (incident && ACTIVE_INCIDENT_STATUSES.includes(incident.status)) {
-          let eta = null;
-          if (incident.status === 'TRANSPORTING' && incident.assignedHospitalId?.location?.coordinates) {
-            eta = estimateEtaMinutes([lng, lat], incident.assignedHospitalId.location.coordinates);
-          } else if (['OFFERED', 'ASSIGNED'].includes(incident.status)) {
-            eta = estimateEtaMinutes([lng, lat], incident.location.coordinates);
-          }
+          const eta = await computeIncidentEta(incident);
           getNotifier().emitDriverLocation(incident._id.toString(), {
             incidentId: incident._id.toString(),
             ambulanceId: ambulance._id.toString(),

@@ -17,6 +17,7 @@ export function LiveMap({
   ambulanceLabel = 'Ambulance',
   hospitalCoords = null,
   hospitalLabel = 'Hospital',
+  routeGeometry = null,
   hotspots = [],
   onSelectLocation = null,
   heightClass = 'h-80',
@@ -93,7 +94,12 @@ export function LiveMap({
         .addTo(group);
     }
 
-    if (ambulanceCoords && incidentCoords && !hospitalCoords) {
+    if (Array.isArray(routeGeometry) && routeGeometry.length >= 2) {
+      L.polyline(
+        routeGeometry.map(([lng, lat]) => [lat, lng]),
+        { color: hospitalCoords ? '#10b981' : '#0891b2', weight: 4, opacity: 0.85 }
+      ).addTo(group);
+    } else if (ambulanceCoords && incidentCoords && !hospitalCoords) {
       L.polyline(
         [
           [ambulanceCoords[1], ambulanceCoords[0]],
@@ -101,9 +107,7 @@ export function LiveMap({
         ],
         { color: '#22d3ee', weight: 3, dashArray: '6 6' }
       ).addTo(group);
-    }
-
-    if (ambulanceCoords && hospitalCoords) {
+    } else if (ambulanceCoords && hospitalCoords) {
       L.polyline(
         [
           [ambulanceCoords[1], ambulanceCoords[0]],
@@ -133,7 +137,7 @@ export function LiveMap({
     } else if (boundsPoints.length === 1) {
       map.setView(boundsPoints[0], 14);
     }
-  }, [incidentCoords, ambulanceCoords, ambulanceLabel, hospitalCoords, hospitalLabel, hotspots]);
+  }, [incidentCoords, ambulanceCoords, ambulanceLabel, hospitalCoords, hospitalLabel, routeGeometry, hotspots]);
 
   return (
     <div

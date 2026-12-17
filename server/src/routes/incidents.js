@@ -19,7 +19,7 @@ import {
   declineOffer,
   transitionIncidentStatus,
   getPopulatedIncident,
-  estimateEtaMinutes,
+  computeIncidentEta,
 } from '../services/dispatchService.js';
 import {
   requestHospitalBed,
@@ -64,18 +64,8 @@ const hospitalRespondSchema = z.object({
   decision: z.enum(['ACCEPT', 'DECLINE']),
 });
 
-function computeIncidentEta(incident) {
-  const amb = incident.assignedAmbulanceId || incident.offeredAmbulanceId;
-  const ambCoords = amb?.location?.coordinates;
-  if (!ambCoords) return null;
-
-  if (incident.status === 'TRANSPORTING' && incident.assignedHospitalId?.location?.coordinates) {
-    return estimateEtaMinutes(ambCoords, incident.assignedHospitalId.location.coordinates);
-  }
-  if (['OFFERED', 'ASSIGNED'].includes(incident.status)) {
-    return estimateEtaMinutes(ambCoords, incident.location?.coordinates);
-  }
-  return null;
+async function computeIncidentEtaSafe(incident) {
+  return computeIncidentEta(incident);
 }
 
 router.post(
@@ -92,7 +82,7 @@ router.post(
       });
       return res.status(201).json({
         incident,
-        eta: computeIncidentEta(incident),
+        eta: await computeIncidentEtaSafe(incident),
       });
     } catch (err) {
       return next(err);
@@ -117,7 +107,7 @@ router.get('/active', requireAuth, async (req, res, next) => {
 
       return res.json({
         incident: populated,
-        eta: populated ? computeIncidentEta(populated) : null,
+        eta: populated ? await computeIncidentEtaSafe(populated) : null,
         recent,
       });
     }
@@ -141,7 +131,7 @@ router.get('/active', requireAuth, async (req, res, next) => {
       return res.json({
         ambulance,
         incident: populated,
-        eta: populated ? computeIncidentEta(populated) : null,
+        eta: populated ? await computeIncidentEtaSafe(populated) : null,
       });
     }
 
@@ -185,7 +175,7 @@ router.get('/:id', requireAuth, async (req, res, next) => {
     const events = await IncidentEvent.find({ incidentId: incident._id }).sort({ createdAt: 1 });
     return res.json({
       incident,
-      eta: computeIncidentEta(incident),
+      eta: await computeIncidentEtaSafe(incident),
       events,
     });
   } catch (err) {
@@ -201,7 +191,7 @@ router.post('/:id/accept', requireAuth, requireRole('driver'), async (req, res, 
     });
     return res.json({
       incident,
-      eta: computeIncidentEta(incident),
+      eta: await computeIncidentEtaSafe(incident),
     });
   } catch (err) {
     return next(err);

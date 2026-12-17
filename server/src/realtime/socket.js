@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import { authenticateToken, COOKIE_NAME, parseCookieHeader } from '../middleware/auth.js';
 import { Ambulance, Incident, IncidentEvent, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
 import { canAccessIncident } from '../utils/authorization.js';
-import { estimateEtaMinutes, getPopulatedIncident } from '../services/dispatchService.js';
+import { computeIncidentEta, estimateEtaMinutes, getPopulatedIncident } from '../services/dispatchService.js';
 import { registerRealtimeNotifier } from './bus.js';
 
 const locationPayloadSchema = z.object({
@@ -49,12 +49,13 @@ export function attachSocketServer(httpServer) {
   });
 
   registerRealtimeNotifier({
-    emitIncidentUpdate(incident) {
+    async emitIncidentUpdate(incident) {
       if (!incident?._id) return;
       const room = `incident:${incident._id.toString()}`;
+      const eta = await computeIncidentEta(incident).catch(() => computeEta(incident));
       io.to(room).emit('incident:updated', {
         incident,
-        eta: computeEta(incident),
+        eta,
       });
       if (incident.requesterId) {
         const reqId = incident.requesterId._id
@@ -62,14 +63,15 @@ export function attachSocketServer(httpServer) {
           : incident.requesterId.toString();
         io.to(`user:${reqId}`).emit('incident:updated', {
           incident,
-          eta: computeEta(incident),
+          eta,
         });
       }
     },
-    emitDriverOffer(ambulanceId, incident) {
+    async emitDriverOffer(ambulanceId, incident) {
+      const eta = await computeIncidentEta(incident).catch(() => computeEta(incident));
       io.to(`driver:${ambulanceId}`).emit('driver:offer', {
         incident,
-        eta: computeEta(incident),
+        eta,
       });
     },
     emitDriverLocation(incidentId, payload) {
@@ -119,7 +121,7 @@ export function attachSocketServer(httpServer) {
         const payload = {
           ok: true,
           incident,
-          eta: computeEta(incident),
+          eta: await computeIncidentEta(incident),
           events,
         };
         socket.emit('incident:sync', payload);
@@ -171,7 +173,7 @@ export function attachSocketServer(httpServer) {
         const payload = {
           ok: true,
           incident,
-          eta: computeEta(incident),
+          eta: await computeIncidentEta(incident),
           events,
         };
         socket.emit('incident:sync', payload);
@@ -208,7 +210,7 @@ export function attachSocketServer(httpServer) {
         if (ambulance?.activeIncidentId) {
           const incident = await getPopulatedIncident(ambulance.activeIncidentId);
           if (incident && ACTIVE_INCIDENT_STATUSES.includes(incident.status)) {
-            const eta = computeEta(incident);
+            const eta = await computeIncidentEta(incident);
             io.to(`incident:${incident._id.toString()}`).emit('incident:location', {
               incidentId: incident._id.toString(),
               ambulanceId: ambulance._id.toString(),

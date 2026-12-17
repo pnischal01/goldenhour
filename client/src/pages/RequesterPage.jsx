@@ -455,6 +455,7 @@ export function RequesterPage() {
               ambulanceLabel={activeAmb?.callSign || 'Ambulance'}
               hospitalCoords={incident.assignedHospitalId?.location?.coordinates}
               hospitalLabel={incident.assignedHospitalId?.name || 'Hospital'}
+              routeGeometry={eta?.geometry || null}
               heightClass="h-[460px]"
             />
           </div>
