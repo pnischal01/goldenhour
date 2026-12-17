@@ -202,7 +202,7 @@ export function attachSocketServer(httpServer) {
               lastLocationAt: new Date(),
             },
           },
-          { new: true }
+          { returnDocument: 'after' }
         );
 
         if (ambulance?.activeIncidentId) {

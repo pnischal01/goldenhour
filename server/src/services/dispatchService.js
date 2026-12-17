@@ -108,7 +108,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
           activeIncidentId: incident._id,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (claimed) {
       claimedAmbulance = claimed;
@@ -126,7 +126,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
           offerExpiresAt: null,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (updated) {
       await logIncidentEvent({
@@ -156,7 +156,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
         offeredAt: incident.offeredAt || now,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!offeredIncident) {
@@ -304,7 +304,7 @@ async function expireSingleExpiredOffer(incidentId, { offerTimeoutMs = env.offer
       },
       ...(ambId ? { $addToSet: { declinedAmbulanceIds: ambId } } : {}),
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updated) return null;
@@ -367,7 +367,7 @@ export async function acceptOffer({ incidentId, driverUser }) {
         assignedAt: now,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!assigned) {
@@ -428,7 +428,7 @@ export async function declineOffer({ incidentId, driverUser, offerTimeoutMs = en
         declinedAmbulanceIds: driverUser.ambulanceId,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updated) {
@@ -507,7 +507,7 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
         ...timestampField,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updated) {

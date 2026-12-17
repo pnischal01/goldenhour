@@ -14,11 +14,12 @@ export function errorHandler(err, req, res, _next) {
   }
 
   if (err instanceof ZodError) {
+    const issues = err.issues || err.errors || [];
     return res.status(400).json({
       error: {
         message: 'Validation failed',
         code: 'VALIDATION_ERROR',
-        details: err.errors.map((e) => ({
+        details: issues.map((e) => ({
           path: e.path.join('.'),
           message: e.message,
         })),

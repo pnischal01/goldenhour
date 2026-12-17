@@ -49,7 +49,7 @@ router.patch(
             lastLocationAt: new Date(),
           },
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (ambulance?.activeIncidentId) {
@@ -92,7 +92,7 @@ router.patch(
       const ambulance = await Ambulance.findOneAndUpdate(
         { _id: req.user.ambulanceId, activeIncidentId: null },
         { $set: { status: req.validatedBody.status } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!ambulance) {
         throw new AppError(

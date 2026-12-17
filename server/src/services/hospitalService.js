@@ -94,7 +94,7 @@ export async function requestHospitalBed({ incidentId, hospitalId, bedType = 'RE
         bedReservedType: bedType,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   await logIncidentEvent({
@@ -155,7 +155,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
         },
         $addToSet: { declinedHospitalIds: actor.hospitalId },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!declined) {
@@ -189,7 +189,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
     {
       $inc: { [bedField]: -1 },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!reservedHospital) {
@@ -215,7 +215,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
         bedReservedType: bedType,
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!acceptedIncident) {
