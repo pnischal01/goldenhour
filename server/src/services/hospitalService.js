@@ -1,6 +1,7 @@
-import { Hospital, Incident, IncidentEvent, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
+import { Hospital, Incident, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
 import { AppError } from '../utils/errors.js';
-import { getPopulatedIncident, logIncidentEvent } from './dispatchService.js';
+import { env } from '../config/env.js';
+import { getPopulatedIncident, logIncidentEvent } from './incidentHelpers.js';
 import { getNotifier } from '../realtime/bus.js';
 
 export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severity = 'HIGH' }) {
@@ -22,7 +23,6 @@ export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severit
     const hasRelevantBed = needsIcu ? h.freeIcuBeds > 0 || h.freeBeds > 0 : h.freeBeds > 0;
     const isReady = Boolean(h.acceptingPatients) && hasRelevantBed;
 
-    // Higher score is better: readiness + specialty + beds - distance penalty
     let score = 0;
     if (isReady) score += 1000;
     if (specialtyMatch) score += 150;
@@ -43,7 +43,187 @@ export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severit
   return scored;
 }
 
-export async function requestHospitalBed({ incidentId, hospitalId, bedType = 'REGULAR', actor }) {
+/**
+ * Automatically pre-alerts the best-ranked ready hospital not yet in declinedHospitalIds.
+ * Stores hospitalOfferExpiresAt in MongoDB so timeouts survive restarts.
+ */
+export async function autoPreAlertHospital(
+  incidentId,
+  { hospitalOfferTimeoutMs = env.hospitalOfferTimeoutMs } = {}
+) {
+  const incident = await Incident.findById(incidentId);
+  if (
+    !incident ||
+    !['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) ||
+    !['NONE', 'DECLINED'].includes(incident.hospitalStatus) ||
+    incident.assignedHospitalId
+  ) {
+    return incident ? getPopulatedIncident(incident._id) : null;
+  }
+
+  const [lng, lat] = incident.location.coordinates;
+  const ranked = await rankHospitals({
+    lng,
+    lat,
+    emergencyType: incident.emergencyType,
+    severity: incident.severity,
+  });
+
+  const declinedSet = new Set((incident.declinedHospitalIds || []).map((id) => id.toString()));
+  const target = ranked.find((h) => h.isReady && !declinedSet.has(h._id.toString()));
+
+  if (!target) {
+    const noHosp = await Incident.findOneAndUpdate(
+      {
+        _id: incident._id,
+        hospitalStatus: { $in: ['NONE', 'DECLINED'] },
+        assignedHospitalId: null,
+      },
+      {
+        $set: {
+          hospitalStatus: 'NO_HOSPITAL',
+          requestedHospitalId: null,
+          hospitalRequestedAt: null,
+          hospitalOfferExpiresAt: null,
+          bedReservedType: 'NONE',
+        },
+      },
+      { returnDocument: 'after' }
+    );
+    if (noHosp) {
+      await logIncidentEvent({
+        incidentId: noHosp._id,
+        eventType: 'NO_HOSPITAL_AVAILABLE',
+        metadata: { declinedCount: declinedSet.size },
+      });
+      const populated = await getPopulatedIncident(noHosp._id);
+      getNotifier().emitIncidentUpdate(populated);
+      getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: noHosp._id.toString() });
+      return populated;
+    }
+    return getPopulatedIncident(incident._id);
+  }
+
+  const needsIcu =
+    incident.severity === 'CRITICAL' || ['CARDIAC', 'STROKE'].includes(incident.emergencyType);
+  const bedType = needsIcu && target.freeIcuBeds > 0 ? 'ICU' : 'REGULAR';
+  const now = new Date();
+  const hospitalOfferExpiresAt = new Date(now.getTime() + hospitalOfferTimeoutMs);
+
+  const updated = await Incident.findOneAndUpdate(
+    {
+      _id: incident._id,
+      hospitalStatus: { $in: ['NONE', 'DECLINED'] },
+      assignedHospitalId: null,
+    },
+    {
+      $set: {
+        hospitalStatus: 'REQUESTED',
+        requestedHospitalId: target._id,
+        bedReservedType: bedType,
+        hospitalRequestedAt: now,
+        hospitalOfferExpiresAt,
+      },
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!updated) {
+    return getPopulatedIncident(incident._id);
+  }
+
+  await logIncidentEvent({
+    incidentId: updated._id,
+    eventType: 'HOSPITAL_PREALERT_SENT',
+    metadata: {
+      hospitalId: target._id.toString(),
+      hospitalName: target.name,
+      bedType,
+      hospitalOfferExpiresAt: hospitalOfferExpiresAt.toISOString(),
+    },
+  });
+
+  const populated = await getPopulatedIncident(updated._id);
+  getNotifier().emitHospitalRequest(target._id.toString(), populated);
+  getNotifier().emitIncidentUpdate(populated);
+  getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: updated._id.toString() });
+  return populated;
+}
+
+export async function expireSingleHospitalRequest(
+  incidentId,
+  { hospitalOfferTimeoutMs = env.hospitalOfferTimeoutMs } = {}
+) {
+  const now = new Date();
+  const current = await Incident.findOne({
+    _id: incidentId,
+    hospitalStatus: 'REQUESTED',
+    hospitalOfferExpiresAt: { $lte: now },
+    status: { $in: ACTIVE_INCIDENT_STATUSES },
+  });
+  if (!current) return null;
+
+  const hospId = current.requestedHospitalId;
+  const updated = await Incident.findOneAndUpdate(
+    {
+      _id: incidentId,
+      hospitalStatus: 'REQUESTED',
+      requestedHospitalId: hospId,
+      hospitalOfferExpiresAt: { $lte: now },
+    },
+    {
+      $set: {
+        hospitalStatus: 'DECLINED',
+        requestedHospitalId: null,
+        hospitalRequestedAt: null,
+        hospitalOfferExpiresAt: null,
+        bedReservedType: 'NONE',
+      },
+      ...(hospId ? { $addToSet: { declinedHospitalIds: hospId } } : {}),
+    },
+    { returnDocument: 'after' }
+  );
+
+  if (!updated) return null;
+
+  await logIncidentEvent({
+    incidentId: updated._id,
+    eventType: 'HOSPITAL_PREALERT_EXPIRED',
+    metadata: { expiredHospitalId: hospId ? hospId.toString() : null },
+  });
+
+  return autoPreAlertHospital(updated._id, { hospitalOfferTimeoutMs });
+}
+
+export async function processExpiredHospitalRequests({
+  hospitalOfferTimeoutMs = env.hospitalOfferTimeoutMs,
+} = {}) {
+  const now = new Date();
+  const expiredList = await Incident.find({
+    hospitalStatus: 'REQUESTED',
+    hospitalOfferExpiresAt: { $lte: now },
+    status: { $in: ACTIVE_INCIDENT_STATUSES },
+  }).select('_id');
+
+  const results = [];
+  for (const item of expiredList) {
+    const res = await expireSingleHospitalRequest(item._id, { hospitalOfferTimeoutMs });
+    if (res) results.push(res);
+  }
+  return results;
+}
+
+/**
+ * Driver or Admin explicitly requests (or overrides) a target hospital.
+ * Prevents duplicate reservation on the same hospital and releases any prior bed on override.
+ */
+export async function requestHospitalBed({
+  incidentId,
+  hospitalId,
+  bedType = 'REGULAR',
+  actor,
+  hospitalOfferTimeoutMs = env.hospitalOfferTimeoutMs,
+}) {
   const incident = await Incident.findById(incidentId);
   if (!incident) {
     throw new AppError('Incident not found', 404, 'INCIDENT_NOT_FOUND');
@@ -65,8 +245,11 @@ export async function requestHospitalBed({ incidentId, hospitalId, bedType = 'RE
     throw new AppError('Only the assigned driver or admin can request a hospital', 403, 'FORBIDDEN');
   }
 
-  if (incident.hospitalStatus === 'ACCEPTED') {
-    throw new AppError('Incident already has an accepted hospital', 409, 'HOSPITAL_ALREADY_ASSIGNED');
+  if (
+    incident.hospitalStatus === 'ACCEPTED' &&
+    incident.assignedHospitalId?.toString() === hospitalId
+  ) {
+    throw new AppError('Incident already has an accepted bed at this hospital', 409, 'HOSPITAL_ALREADY_ASSIGNED');
   }
 
   const hospital = await Hospital.findById(hospitalId);
@@ -82,40 +265,73 @@ export async function requestHospitalBed({ incidentId, hospitalId, bedType = 'RE
     throw new AppError(`Hospital has no free ${bedType} beds`, 409, 'NO_BEDS_AVAILABLE');
   }
 
+  const now = new Date();
+  const hospitalOfferExpiresAt = new Date(now.getTime() + hospitalOfferTimeoutMs);
+  const wasAccepted = incident.hospitalStatus === 'ACCEPTED' && incident.assignedHospitalId;
+  const prevHospitalId = incident.assignedHospitalId;
+  const prevBedType = incident.bedReservedType;
+
   const updated = await Incident.findOneAndUpdate(
     {
       _id: incidentId,
-      hospitalStatus: { $in: ['NONE', 'DECLINED', 'REQUESTED'] },
+      status: { $in: ['ASSIGNED', 'ARRIVED', 'TRANSPORTING'] },
+      hospitalStatus: incident.hospitalStatus,
     },
     {
       $set: {
         hospitalStatus: 'REQUESTED',
         requestedHospitalId: hospital._id,
+        assignedHospitalId: null,
         bedReservedType: bedType,
+        hospitalRequestedAt: now,
+        hospitalOfferExpiresAt,
+      },
+      $pull: {
+        declinedHospitalIds: hospital._id,
       },
     },
     { returnDocument: 'after' }
   );
 
+  if (!updated) {
+    throw new AppError('Hospital state changed concurrently; retry', 409, 'CONCURRENT_MODIFICATION');
+  }
+
+  if (wasAccepted && prevHospitalId && prevBedType !== 'NONE') {
+    const prevField = prevBedType === 'ICU' ? 'freeIcuBeds' : 'freeBeds';
+    await Hospital.findByIdAndUpdate(prevHospitalId, {
+      $inc: { [prevField]: 1 },
+    });
+  }
+
   await logIncidentEvent({
     incidentId: updated._id,
-    eventType: 'HOSPITAL_REQUESTED',
+    eventType: wasAccepted || incident.hospitalStatus === 'REQUESTED'
+      ? 'HOSPITAL_OVERRIDE_REQUESTED'
+      : 'HOSPITAL_REQUESTED',
     actorId: actor._id,
     actorRole: actor.role,
     metadata: {
       hospitalId: hospital._id.toString(),
       hospitalName: hospital.name,
       bedType,
+      releasedPreviousHospitalId: wasAccepted ? prevHospitalId.toString() : null,
     },
   });
 
   const populated = await getPopulatedIncident(updated._id);
   getNotifier().emitHospitalRequest(hospital._id.toString(), populated);
   getNotifier().emitIncidentUpdate(populated);
+  getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: updated._id.toString() });
   return populated;
 }
 
-export async function respondToHospitalRequest({ incidentId, decision, actor }) {
+export async function respondToHospitalRequest({
+  incidentId,
+  decision,
+  actor,
+  hospitalOfferTimeoutMs = env.hospitalOfferTimeoutMs,
+}) {
   if (!actor.hospitalId) {
     throw new AppError('User is not linked to a hospital', 403, 'NO_HOSPITAL_LINKED');
   }
@@ -140,6 +356,16 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
     throw new AppError('Incident is no longer active', 409, 'INCIDENT_INACTIVE');
   }
 
+  const now = new Date();
+  if (incident.hospitalOfferExpiresAt && incident.hospitalOfferExpiresAt <= now) {
+    await expireSingleHospitalRequest(incident._id, { hospitalOfferTimeoutMs });
+    throw new AppError(
+      'Hospital pre-alert expired and was reassigned',
+      409,
+      'HOSPITAL_REQUEST_EXPIRED'
+    );
+  }
+
   if (decision === 'DECLINE') {
     const declined = await Incident.findOneAndUpdate(
       {
@@ -151,6 +377,8 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
         $set: {
           hospitalStatus: 'DECLINED',
           requestedHospitalId: null,
+          hospitalRequestedAt: null,
+          hospitalOfferExpiresAt: null,
           bedReservedType: 'NONE',
         },
         $addToSet: { declinedHospitalIds: actor.hospitalId },
@@ -170,10 +398,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
       metadata: { hospitalId: actor.hospitalId.toString() },
     });
 
-    const populated = await getPopulatedIncident(declined._id);
-    getNotifier().emitIncidentUpdate(populated);
-    getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: declined._id.toString() });
-    return populated;
+    return autoPreAlertHospital(declined._id, { hospitalOfferTimeoutMs });
   }
 
   // ACCEPT: Atomic bed reservation with $gt: 0 guard to prevent overbooking under race conditions
@@ -205,6 +430,8 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
       _id: incident._id,
       hospitalStatus: 'REQUESTED',
       requestedHospitalId: actor.hospitalId,
+      assignedHospitalId: null,
+      hospitalOfferExpiresAt: { $gt: now },
       status: { $in: ACTIVE_INCIDENT_STATUSES },
     },
     {
@@ -212,6 +439,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
         hospitalStatus: 'ACCEPTED',
         assignedHospitalId: actor.hospitalId,
         requestedHospitalId: null,
+        hospitalOfferExpiresAt: null,
         bedReservedType: bedType,
       },
     },
@@ -223,7 +451,7 @@ export async function respondToHospitalRequest({ incidentId, decision, actor }) 
     await Hospital.findByIdAndUpdate(actor.hospitalId, {
       $inc: { [bedField]: 1 },
     });
-    throw new AppError('Incident request was cancelled or handled concurrently', 409, 'REQUEST_NOT_PENDING');
+    throw new AppError('Incident request expired, was cancelled, or handled concurrently', 409, 'REQUEST_NOT_PENDING');
   }
 
   await logIncidentEvent({

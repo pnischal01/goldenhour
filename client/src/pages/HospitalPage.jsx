@@ -14,6 +14,12 @@ export function HospitalPage() {
   const [freeBeds, setFreeBeds] = useState(0);
   const [freeIcuBeds, setFreeIcuBeds] = useState(0);
   const [accepting, setAccepting] = useState(true);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadData = useCallback(async () => {
     try {
@@ -210,6 +216,11 @@ export function HospitalPage() {
                     <div className="text-xs text-gray-600 dark:text-slate-400">
                       Severity: {inc.severity} • Unit: {inc.assignedAmbulanceId?.callSign || 'Assigned'} •{' '}
                       Hospital Status: <strong className="text-gray-900 dark:text-slate-200">{inc.hospitalStatus}</strong>
+                      {inc.hospitalStatus === 'REQUESTED' && inc.hospitalOfferExpiresAt && (
+                        <span className="ml-1.5 text-amber-700 dark:text-amber-300 font-semibold">
+                          ({Math.max(0, Math.ceil((new Date(inc.hospitalOfferExpiresAt).getTime() - nowMs) / 1000))}s left)
+                        </span>
+                      )}
                     </div>
                   </div>
 

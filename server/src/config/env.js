@@ -26,4 +26,5 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   demoPassword: process.env.DEMO_PASSWORD?.trim() || '',
   offerTimeoutMs: Number(process.env.OFFER_TIMEOUT_MS || 20000),
+  hospitalOfferTimeoutMs: Number(process.env.HOSPITAL_OFFER_TIMEOUT_MS || 20000),
 };

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { setupTestEnv, teardownTestEnv, loginAgent } from './helpers/testSetup.js';
 import { seedDatabase } from '../src/seed/seedData.js';
-import { Hospital } from '../src/models/index.js';
+import { Hospital, Incident } from '../src/models/index.js';
+import { processExpiredHospitalRequests } from '../src/services/hospitalService.js';
 
 describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () => {
   let app;
@@ -75,7 +76,9 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
       .post(`/api/incidents/${incId}/hospital-respond`)
       .send({ decision: 'DECLINE' });
     expect(decH1.status).toBe(200);
-    expect(decH1.body.incident.hospitalStatus).toBe('DECLINED');
+    expect(decH1.body.incident.declinedHospitalIds).toContain(hospitals[0]._id.toString());
+    expect(decH1.body.incident.hospitalStatus).toBe('REQUESTED');
+    expect(decH1.body.incident.requestedHospitalId._id).not.toBe(hospitals[0]._id.toString());
 
     // Request hospital 2, hospital 2 accepts -> freeIcuBeds decrements by 1
     const beforeIcu = (await Hospital.findById(hospitals[1]._id)).freeIcuBeds;
@@ -164,5 +167,145 @@ describe('Phase 4: Hospital Ranking, Readiness & Capacity Race Protection', () =
       .patch(`/api/hospitals/${hospitals[1]._id}/capacity`)
       .send({ freeBeds: 2 });
     expect(crossEdit.status).toBe(403);
+  });
+
+  it('auto pre-alerts best hospital on ambulance assignment, handles timeout/decline reassignment, and handles NO_HOSPITAL', async () => {
+    const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
+    const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
+    const { agent: hosp1 } = await loginAgent(app, 'hospital1@goldenhour.demo', demoPassword);
+    const { agent: hosp2 } = await loginAgent(app, 'hospital2@goldenhour.demo', demoPassword);
+    const { agent: hosp3 } = await loginAgent(app, 'hospital3@goldenhour.demo', demoPassword);
+    const { agent: hosp4 } = await loginAgent(app, 'hospital4@goldenhour.demo', demoPassword);
+
+    const sos = await req1.post('/api/incidents').send({
+      lng: 83.3065,
+      lat: 17.7285,
+      emergencyType: 'CARDIAC',
+      severity: 'CRITICAL',
+    });
+    const incId = sos.body.incident._id;
+
+    // Driver accepts -> best suitable hospital automatically pre-alerted with DB expiry
+    const acc = await driver1.post(`/api/incidents/${incId}/accept`);
+    expect(acc.status).toBe(200);
+    expect(acc.body.incident.hospitalStatus).toBe('REQUESTED');
+    expect(acc.body.incident.requestedHospitalId).toBeTruthy();
+    expect(acc.body.incident.hospitalOfferExpiresAt).toBeTruthy();
+
+    const hospMap = new Map([
+      [hospitals[0]._id.toString(), hosp1],
+      [hospitals[1]._id.toString(), hosp2],
+      [hospitals[2]._id.toString(), hosp3],
+      [hospitals[3]._id.toString(), hosp4],
+    ]);
+
+    const firstHospId = acc.body.incident.requestedHospitalId._id;
+
+    // Simulate pre-alert expiry in DB -> late accept fails and sweeps to next hospital
+    await Incident.findByIdAndUpdate(incId, {
+      $set: { hospitalOfferExpiresAt: new Date(Date.now() - 1000) },
+    });
+    const lateAccept = await hospMap
+      .get(firstHospId)
+      .post(`/api/incidents/${incId}/hospital-respond`)
+      .send({ decision: 'ACCEPT' });
+    expect(lateAccept.status).toBe(409);
+    expect(lateAccept.body.error.code).toBe('HOSPITAL_REQUEST_EXPIRED');
+
+    let refreshed = (await req1.get(`/api/incidents/${incId}`)).body.incident;
+    expect(refreshed.hospitalStatus).toBe('REQUESTED');
+    expect(refreshed.requestedHospitalId._id).not.toBe(firstHospId);
+
+    // Decline remaining 3 hospitals -> transitions cleanly to NO_HOSPITAL
+    for (let i = 0; i < 3; i += 1) {
+      const targetId = refreshed.requestedHospitalId._id;
+      const dec = await hospMap
+        .get(targetId)
+        .post(`/api/incidents/${incId}/hospital-respond`)
+        .send({ decision: 'DECLINE' });
+      expect(dec.status).toBe(200);
+      refreshed = dec.body.incident;
+    }
+
+    expect(refreshed.hospitalStatus).toBe('NO_HOSPITAL');
+    expect(refreshed.requestedHospitalId).toBeNull();
+  });
+
+  it('supports driver override with prior bed release, blocks duplicate reservation, and releases bed on cancel', async () => {
+    const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
+    const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
+    const { agent: hosp1 } = await loginAgent(app, 'hospital1@goldenhour.demo', demoPassword);
+    const { agent: hosp2 } = await loginAgent(app, 'hospital2@goldenhour.demo', demoPassword);
+
+    const sos = await req1.post('/api/incidents').send({
+      lng: 83.3065,
+      lat: 17.7285,
+      emergencyType: 'TRAUMA',
+      severity: 'HIGH',
+    });
+    const incId = sos.body.incident._id;
+    await driver1.post(`/api/incidents/${incId}/accept`);
+
+    // Driver explicitly overrides to Hospital 1 (REGULAR bed)
+    const ov1 = await driver1
+      .post(`/api/incidents/${incId}/hospital-request`)
+      .send({ hospitalId: hospitals[0]._id.toString(), bedType: 'REGULAR' });
+    expect(ov1.status).toBe(200);
+
+    const h1Before = (await Hospital.findById(hospitals[0]._id)).freeBeds;
+    const accH1 = await hosp1
+      .post(`/api/incidents/${incId}/hospital-respond`)
+      .send({ decision: 'ACCEPT' });
+    expect(accH1.status).toBe(200);
+    expect((await Hospital.findById(hospitals[0]._id)).freeBeds).toBe(h1Before - 1);
+
+    // Duplicate request to already-assigned Hospital 1 is rejected (no duplicate reservation)
+    const dupReq = await driver1
+      .post(`/api/incidents/${incId}/hospital-request`)
+      .send({ hospitalId: hospitals[0]._id.toString(), bedType: 'REGULAR' });
+    expect(dupReq.status).toBe(409);
+
+    // Driver overrides to Hospital 2 (ICU) -> Hospital 1 bed is released
+    const ov2 = await driver1
+      .post(`/api/incidents/${incId}/hospital-request`)
+      .send({ hospitalId: hospitals[1]._id.toString(), bedType: 'ICU' });
+    expect(ov2.status).toBe(200);
+    expect((await Hospital.findById(hospitals[0]._id)).freeBeds).toBe(h1Before);
+
+    const h2IcuBefore = (await Hospital.findById(hospitals[1]._id)).freeIcuBeds;
+    await hosp2.post(`/api/incidents/${incId}/hospital-respond`).send({ decision: 'ACCEPT' });
+    expect((await Hospital.findById(hospitals[1]._id)).freeIcuBeds).toBe(h2IcuBefore - 1);
+
+    // Cancelling incident releases Hospital 2's reserved ICU bed
+    const cancelRes = await req1
+      .patch(`/api/incidents/${incId}/status`)
+      .send({ status: 'CANCELLED' });
+    expect(cancelRes.status).toBe(200);
+    expect((await Hospital.findById(hospitals[1]._id)).freeIcuBeds).toBe(h2IcuBefore);
+  });
+
+  it('recovers expired hospital pre-alerts via processExpiredHospitalRequests', async () => {
+    const { agent: req1 } = await loginAgent(app, 'requester@goldenhour.demo', demoPassword);
+    const { agent: driver1 } = await loginAgent(app, 'driver1@goldenhour.demo', demoPassword);
+
+    const sos = await req1.post('/api/incidents').send({
+      lng: 83.3065,
+      lat: 17.7285,
+      emergencyType: 'CARDIAC',
+      severity: 'CRITICAL',
+    });
+    const incId = sos.body.incident._id;
+    const acc = await driver1.post(`/api/incidents/${incId}/accept`);
+    const firstHospId = acc.body.incident.requestedHospitalId._id;
+
+    await Incident.findByIdAndUpdate(incId, {
+      $set: { hospitalOfferExpiresAt: new Date(Date.now() - 2000) },
+    });
+
+    await processExpiredHospitalRequests();
+
+    const updated = (await req1.get(`/api/incidents/${incId}`)).body.incident;
+    expect(updated.hospitalStatus).toBe('REQUESTED');
+    expect(updated.requestedHospitalId._id).not.toBe(firstHospId);
   });
 });

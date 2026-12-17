@@ -167,12 +167,16 @@ async function run() {
     await drvPage.waitForSelector('text=ARRIVED');
     await reqPage.waitForSelector('text=ARRIVED', { timeout: 10000 });
 
-    // 3. Driver ranks hospitals & requests King George Hospital (KGH) (hospital1)
+    // 3. Driver ranks hospitals & ensures King George Hospital (KGH) (hospital1) is requested
     await drvPage.selectOption('select[aria-label="Requested bed type"]', 'ICU');
     await drvPage.click('button:has-text("Rank Hospitals")');
     await drvPage.waitForSelector('text=King George Hospital (KGH)');
     const kghRow = drvPage.locator('li', { hasText: 'King George Hospital (KGH)' });
-    await kghRow.locator('button:has-text("Request")').click();
+    const kghBtn = kghRow.locator('button');
+    const kghBtnText = (await kghBtn.textContent())?.trim();
+    if (kghBtnText === 'Request' || kghBtnText === 'Override') {
+      await kghBtn.click();
+    }
     await drvPage.waitForSelector('text=REQUESTED');
 
     // 4. Hospital coordinator accepts & reserves ICU bed

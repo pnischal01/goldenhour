@@ -396,6 +396,24 @@ export function RequesterPage() {
                 </div>
               )}
 
+              {!incident.assignedHospitalId && incident.hospitalStatus === 'REQUESTED' && incident.requestedHospitalId && (
+                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 space-y-1">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">Hospital Pre-Alert Pending</div>
+                  <div className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                    {incident.requestedHospitalId.name}
+                  </div>
+                  <div className="text-xs text-gray-600 dark:text-slate-400">
+                    Awaiting {incident.bedReservedType} bed confirmation
+                  </div>
+                </div>
+              )}
+
+              {incident.hospitalStatus === 'NO_HOSPITAL' && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-200 text-xs">
+                  No suitable hospital auto-confirmed yet; assigned unit is coordinating destination.
+                </div>
+              )}
+
               {['REQUESTED', 'OFFERED', 'ASSIGNED', 'ARRIVED'].includes(incident.status) && (
                 <button
                   type="button"

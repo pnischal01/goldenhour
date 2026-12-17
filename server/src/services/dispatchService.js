@@ -2,13 +2,16 @@ import {
   Incident,
   Ambulance,
   Hospital,
-  IncidentEvent,
   ACTIVE_INCIDENT_STATUSES,
   VALID_TRANSITIONS,
 } from '../models/index.js';
 import { AppError } from '../utils/errors.js';
 import { env } from '../config/env.js';
 import { getNotifier } from '../realtime/bus.js';
+import { logIncidentEvent, getPopulatedIncident } from './incidentHelpers.js';
+import { autoPreAlertHospital, processExpiredHospitalRequests } from './hospitalService.js';
+
+export { logIncidentEvent, getPopulatedIncident };
 
 /**
  * Haversine distance in kilometers between two [lng, lat] points.
@@ -37,35 +40,6 @@ export function estimateEtaMinutes(fromCoords, toCoords) {
     isEstimate: true,
     label: `Estimated ~${minutes} min (${km.toFixed(1)} km, distance-based)`,
   };
-}
-
-export async function logIncidentEvent({
-  incidentId,
-  eventType,
-  fromStatus = null,
-  toStatus = null,
-  actorId = null,
-  actorRole = 'system',
-  metadata = {},
-}) {
-  return IncidentEvent.create({
-    incidentId,
-    eventType,
-    fromStatus,
-    toStatus,
-    actorId,
-    actorRole,
-    metadata,
-  });
-}
-
-export async function getPopulatedIncident(incidentId) {
-  return Incident.findById(incidentId)
-    .populate('requesterId', 'name email phone role')
-    .populate('offeredAmbulanceId', 'callSign vehicleType status location driverId lastLocationAt')
-    .populate('assignedAmbulanceId', 'callSign vehicleType status location driverId lastLocationAt')
-    .populate('requestedHospitalId', 'name address specialties freeBeds freeIcuBeds location')
-    .populate('assignedHospitalId', 'name address specialties freeBeds freeIcuBeds location');
 }
 
 /**
@@ -398,10 +372,8 @@ export async function acceptOffer({ incidentId, driverUser }) {
     metadata: { ambulanceId: driverUser.ambulanceId.toString() },
   });
 
-  const populated = await getPopulatedIncident(assigned._id);
-  getNotifier().emitIncidentUpdate(populated);
-  getNotifier().emitAdminUpdate({ type: 'INCIDENT_UPDATED', incidentId: assigned._id.toString() });
-  return populated;
+  // Phase 1: Automatically pre-alert the best-ranked suitable hospital on assignment
+  return autoPreAlertHospital(assigned._id);
 }
 
 /**
@@ -502,12 +474,20 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
       $set: {
         status: nextStatus,
         ...(nextStatus === 'CANCELLED'
-          ? { offeredAmbulanceId: null, offerExpiresAt: null }
+          ? {
+              offeredAmbulanceId: null,
+              offerExpiresAt: null,
+              requestedHospitalId: null,
+              hospitalOfferExpiresAt: null,
+              hospitalStatus: 'NONE',
+              assignedHospitalId: null,
+              bedReservedType: 'NONE',
+            }
           : {}),
         ...timestampField,
       },
     },
-    { returnDocument: 'after' }
+    { returnDocument: 'before' }
   );
 
   if (!updated) {
@@ -520,7 +500,7 @@ export async function transitionIncidentStatus({ incidentId, nextStatus, actor }
       { $set: { status: 'AVAILABLE', activeIncidentId: null } }
     );
 
-    // Release reserved hospital bed if cancelled prior to handover
+    // Release reserved hospital bed exactly once if cancelled prior to handover
     if (
       nextStatus === 'CANCELLED' &&
       updated.assignedHospitalId &&
@@ -552,12 +532,16 @@ let sweeperInterval = null;
 
 export function startDispatchSweeper({ intervalMs = 1000 } = {}) {
   if (sweeperInterval) return;
-  // Run immediately on startup so offers expired during downtime recover right away.
-  processExpiredOffers().catch((err) => {
+  const sweep = async () => {
+    await processExpiredOffers();
+    await processExpiredHospitalRequests();
+  };
+  // Run immediately on startup so offers/pre-alerts expired during downtime recover right away.
+  sweep().catch((err) => {
     console.error('[sweeper] Startup expiry sweep error:', err);
   });
   sweeperInterval = setInterval(() => {
-    processExpiredOffers().catch((err) => {
+    sweep().catch((err) => {
       console.error('[sweeper] Interval expiry sweep error:', err);
     });
   }, intervalMs);

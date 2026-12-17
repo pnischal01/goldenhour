@@ -414,33 +414,52 @@ export function DriverPage() {
                   {incident.requestedHospitalId?.name &&
                     incident.hospitalStatus === 'REQUESTED' &&
                     ` — ${incident.requestedHospitalId.name}`}
+                  {incident.hospitalStatus === 'NO_HOSPITAL' &&
+                    ' — No suitable hospital auto-matched; use Rank Hospitals to override.'}
                 </div>
               )}
 
               {hospitals.length > 0 && (
                 <ul className="space-y-2 max-h-60 overflow-y-auto">
-                  {hospitals.map((h) => (
-                    <li
-                      key={h._id}
-                      className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="font-semibold text-gray-900 dark:text-slate-200">{h.name}</div>
-                        <div className="text-gray-600 dark:text-slate-400">
-                          {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
-                          {h.specialtyMatch ? ' • Specialty Match' : ''}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={incident.hospitalStatus === 'ACCEPTED' || incident.hospitalStatus === 'REQUESTED'}
-                        onClick={() => requestHospital(h._id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
+                  {hospitals.map((h) => {
+                    const isCurrentReq =
+                      incident.hospitalStatus === 'REQUESTED' &&
+                      incident.requestedHospitalId?._id === h._id;
+                    const isCurrentAssigned =
+                      incident.hospitalStatus === 'ACCEPTED' &&
+                      incident.assignedHospitalId?._id === h._id;
+                    const hasOther =
+                      (incident.hospitalStatus === 'REQUESTED' && !isCurrentReq) ||
+                      (incident.hospitalStatus === 'ACCEPTED' && !isCurrentAssigned);
+                    return (
+                      <li
+                        key={h._id}
+                        className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs flex items-center justify-between gap-2"
                       >
-                        Request
-                      </button>
-                    </li>
-                  ))}
+                        <div>
+                          <div className="font-semibold text-gray-900 dark:text-slate-200">{h.name}</div>
+                          <div className="text-gray-600 dark:text-slate-400">
+                            {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
+                            {h.specialtyMatch ? ' • Specialty Match' : ''}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isCurrentReq || isCurrentAssigned}
+                          onClick={() => requestHospital(h._id)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
+                        >
+                          {isCurrentAssigned
+                            ? 'Assigned'
+                            : isCurrentReq
+                            ? 'Requested'
+                            : hasOther
+                            ? 'Override'
+                            : 'Request'}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

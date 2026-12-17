@@ -108,13 +108,22 @@ const incidentSchema = new mongoose.Schema(
     },
     hospitalStatus: {
       type: String,
-      enum: ['NONE', 'REQUESTED', 'ACCEPTED', 'DECLINED'],
+      enum: ['NONE', 'REQUESTED', 'ACCEPTED', 'DECLINED', 'NO_HOSPITAL'],
       default: 'NONE',
     },
     requestedHospitalId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Hospital',
       default: null,
+    },
+    hospitalRequestedAt: {
+      type: Date,
+      default: null,
+    },
+    hospitalOfferExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
     },
     assignedHospitalId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -145,6 +154,7 @@ const incidentSchema = new mongoose.Schema(
 
 incidentSchema.index({ location: '2dsphere' });
 incidentSchema.index({ status: 1, offerExpiresAt: 1 });
+incidentSchema.index({ hospitalStatus: 1, hospitalOfferExpiresAt: 1 });
 incidentSchema.index(
   { requesterId: 1 },
   {
