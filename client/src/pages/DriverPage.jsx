@@ -13,6 +13,7 @@ export function DriverPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(null);
+  const [bedType, setBedType] = useState('REGULAR');
   const [simulating, setSimulating] = useState(false);
   const simTimerRef = useRef(null);
 
@@ -86,11 +87,14 @@ export function DriverPage() {
     const tick = () => {
       const diff = Math.max(0, Math.ceil((new Date(incident.offerExpiresAt).getTime() - Date.now()) / 1000));
       setSecondsLeft(diff);
+      if (diff === 0) {
+        setTimeout(() => loadState(), 1200);
+      }
     };
     tick();
     const id = setInterval(tick, 500);
     return () => clearInterval(id);
-  }, [incident?.status, incident?.offerExpiresAt]);
+  }, [incident?.status, incident?.offerExpiresAt, loadState]);
 
   const sendLocation = useCallback(async (coords) => {
     const socket = getSocket();
@@ -168,7 +172,9 @@ export function DriverPage() {
   const handleDecline = async () => {
     setError('');
     try {
-      await apiFetch(`/api/incidents/${incident._id}/decline`, { method: 'POST' });
+      const incId = incident._id;
+      await apiFetch(`/api/incidents/${incId}/decline`, { method: 'POST' });
+      getSocket().emit('incident:leave', { incidentId: incId });
       setIncident(null);
       await loadState();
     } catch (err) {
@@ -226,7 +232,6 @@ export function DriverPage() {
   const requestHospital = async (hospitalId) => {
     setError('');
     try {
-      const bedType = incident.severity === 'CRITICAL' ? 'ICU' : 'REGULAR';
       const data = await apiFetch(`/api/incidents/${incident._id}/hospital-request`, {
         method: 'POST',
         body: { hospitalId, bedType },
@@ -374,18 +379,29 @@ export function DriverPage() {
 
           {incident && ['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) && (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-white flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-emerald-400" />
                   <span>Hospital Readiness</span>
                 </h2>
-                <button
-                  type="button"
-                  onClick={fetchRankedHospitals}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700"
-                >
-                  Rank Hospitals
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="Requested bed type"
+                    value={bedType}
+                    onChange={(e) => setBedType(e.target.value)}
+                    className="text-xs px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200"
+                  >
+                    <option value="REGULAR">Regular Bed</option>
+                    <option value="ICU">ICU Bed</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={fetchRankedHospitals}
+                    className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700"
+                  >
+                    Rank Hospitals
+                  </button>
+                </div>
               </div>
 
               {incident.hospitalStatus !== 'NONE' && (

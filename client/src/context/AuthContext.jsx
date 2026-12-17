@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../lib/api.js';
+import { disconnectSocket } from '../lib/socket.js';
 
 const AuthContext = createContext(null);
 
@@ -42,6 +43,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     await apiFetch('/api/auth/logout', { method: 'POST' });
+    disconnectSocket();
     setUser(null);
   };
 

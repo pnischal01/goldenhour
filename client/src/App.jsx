@@ -1,12 +1,22 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { Layout } from './components/Layout.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
-import { RequesterPage } from './pages/RequesterPage.jsx';
-import { DriverPage } from './pages/DriverPage.jsx';
-import { HospitalPage } from './pages/HospitalPage.jsx';
-import { AdminPage } from './pages/AdminPage.jsx';
+
+const RequesterPage = lazy(() =>
+  import('./pages/RequesterPage.jsx').then((m) => ({ default: m.RequesterPage }))
+);
+const DriverPage = lazy(() =>
+  import('./pages/DriverPage.jsx').then((m) => ({ default: m.DriverPage }))
+);
+const HospitalPage = lazy(() =>
+  import('./pages/HospitalPage.jsx').then((m) => ({ default: m.HospitalPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage.jsx').then((m) => ({ default: m.AdminPage }))
+);
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -26,15 +36,6 @@ function ProtectedRoute({ allowedRoles, children }) {
   return children;
 }
 
-function RolePlaceholder({ title, role }) {
-  return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-      <h1 className="text-xl font-bold text-white">{title}</h1>
-      <p className="text-slate-400 text-sm mt-1">Signed in as {role}.</p>
-    </div>
-  );
-}
-
 function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) {
@@ -51,44 +52,50 @@ export function App() {
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <Layout>
-          <Routes>
-            <Route path="/" element={<HomeRedirect />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route
-              path="/requester"
-              element={
-                <ProtectedRoute allowedRoles={['requester']}>
-                  <RequesterPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/driver"
-              element={
-                <ProtectedRoute allowedRoles={['driver']}>
-                  <DriverPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/hospital"
-              element={
-                <ProtectedRoute allowedRoles={['hospital']}>
-                  <HospitalPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense
+            fallback={
+              <div className="py-20 text-center text-slate-400">Loading console...</div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<HomeRedirect />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/requester"
+                element={
+                  <ProtectedRoute allowedRoles={['requester']}>
+                    <RequesterPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/driver"
+                element={
+                  <ProtectedRoute allowedRoles={['driver']}>
+                    <DriverPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/hospital"
+                element={
+                  <ProtectedRoute allowedRoles={['hospital']}>
+                    <HospitalPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRoles={['admin']}>
+                    <AdminPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </Layout>
       </AuthProvider>
     </BrowserRouter>

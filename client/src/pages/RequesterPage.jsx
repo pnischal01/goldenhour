@@ -164,6 +164,10 @@ export function RequesterPage() {
   };
 
   const activeAmb = incident?.assignedAmbulanceId || incident?.offeredAmbulanceId;
+  const isTerminal =
+    incident && ['HANDED_OVER', 'CANCELLED', 'NO_AMBULANCE'].includes(incident.status);
+  const STEPS = ['REQUESTED', 'OFFERED', 'ASSIGNED', 'ARRIVED', 'TRANSPORTING', 'HANDED_OVER'];
+  const currentStepIdx = incident ? STEPS.indexOf(incident.status) : -1;
 
   if (loading) {
     return <div className="py-16 text-center text-slate-400">Loading emergency dispatch console...</div>;
@@ -330,6 +334,23 @@ export function RequesterPage() {
                 </div>
               </div>
 
+              {currentStepIdx >= 0 && (
+                <div aria-label="Dispatch progress" className="grid grid-cols-6 gap-1 pt-1">
+                  {STEPS.map((st, idx) => (
+                    <div key={st} className="space-y-1">
+                      <div
+                        className={`h-1.5 rounded-full ${
+                          idx <= currentStepIdx ? 'bg-red-500' : 'bg-slate-800'
+                        }`}
+                      />
+                      <div className="text-[9px] text-center text-slate-400 truncate">
+                        {st.replace('_', ' ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {incident.status === 'OFFERED' && secondsLeft !== null && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
                   <Clock className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
@@ -379,6 +400,21 @@ export function RequesterPage() {
                 >
                   <XCircle className="w-4 h-4" aria-hidden="true" />
                   <span>Cancel Request</span>
+                </button>
+              )}
+
+              {isTerminal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIncident(null);
+                    setEta(null);
+                    setEvents([]);
+                    fetchActive();
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition"
+                >
+                  New SOS Request
                 </button>
               )}
             </div>
