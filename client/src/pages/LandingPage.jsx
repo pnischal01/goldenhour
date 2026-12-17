@@ -76,32 +76,38 @@ const USER_ROLES = [
 const KEY_FEATURES = [
   {
     title: 'Real-Time Socket.IO Tracking',
-    description: 'Authenticated incident rooms push live coordinates and resync state automatically on reconnect.',
+    description:
+      'Authenticated incident rooms push live coordinates and resync state automatically on reconnect.',
     icon: Radio,
   },
   {
     title: 'Atomic Dispatch & 20s Expiry',
-    description: 'Prevents double-booking one ambulance and automatically reassigns timed-out or declined offers.',
+    description:
+      'Prevents double-booking one ambulance and automatically reassigns timed-out or declined offers.',
     icon: Clock,
   },
   {
     title: 'Hospital Bed Locking',
-    description: 'Ranks facilities by distance, ICU/regular beds, and specialty while preventing capacity races.',
+    description:
+      'Ranks facilities by distance, ICU/regular beds, and specialty while preventing capacity races.',
     icon: BedDouble,
   },
   {
     title: 'Distance-Based Live ETA',
-    description: 'Displays labelled Haversine distance and estimated travel time during dispatch and transport.',
+    description:
+      'Displays labelled Haversine distance and estimated travel time during dispatch and transport.',
     icon: MapPin,
   },
   {
     title: 'End-to-End Audit Timeline',
-    description: 'Every status transition, offer, decline, and hospital reservation is recorded in incidentEvents.',
+    description:
+      'Every status transition, offer, decline, and hospital reservation is recorded in incidentEvents.',
     icon: CheckCircle2,
   },
   {
     title: 'Aggregated Command Analytics',
-    description: 'Stage-by-stage response time charts and coordinate-binned incident hotspots for dispatch admins.',
+    description:
+      'Stage-by-stage response time charts and coordinate-binned incident hotspots for dispatch admins.',
     icon: Activity,
   },
 ];
@@ -119,10 +125,15 @@ export function LandingPage() {
   return (
     <div className="space-y-16 pb-8">
       {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-white via-red-50/50 to-gray-100 dark:border-slate-800 dark:from-slate-900 dark:via-slate-950 dark:to-red-950/30 px-6 py-16 sm:py-20 text-center shadow-lg dark:shadow-2xl">
+      <section className="relative overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-white via-red-50/50 to-gray-100 dark:border-slate-800 dark:from-slate-900 dark:via-slate-950 dark:to-red-950/30 px-6 py-16 sm:py-20 text-center shadow-lg dark:shadow-2xl animate-fadeIn">
+        <img
+          src="https://images.unsplash.com/photo-1522199550521-72d69614c702?auto=format&fit=crop&w=1500&q=80"
+          alt="Ambulance on the road"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-15 dark:opacity-20"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-72 w-[36rem] rounded-full bg-red-500/10 dark:bg-red-600/15 blur-3xl"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-white/60 to-gray-50/85 dark:from-slate-950/70 dark:via-slate-950/65 dark:to-slate-950/85"
         />
 
         <div className="relative z-10 max-w-3xl mx-auto">
@@ -136,17 +147,17 @@ export function LandingPage() {
             <span className="text-red-600 dark:text-red-500">Every Life Counts.</span>
           </h1>
 
-          <p className="text-base sm:text-lg text-gray-600 dark:text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg text-gray-700 dark:text-slate-300 mb-8 max-w-2xl mx-auto leading-relaxed">
             GoldenHour connects citizen requesters, ambulance drivers, and hospital readiness
             teams in real time—giving hospitals visibility to prepare beds before the ambulance
             even arrives.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4 animate-fadeIn">
             {user ? (
               <Link
                 to={`/${user.role}`}
-                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 transition"
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition"
               >
                 <span>Open {user.role} Console</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -155,14 +166,14 @@ export function LandingPage() {
               <>
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 transition"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold shadow-md shadow-red-600/20 hover:scale-105 hover:shadow-lg transition"
                 >
                   <Siren className="w-4 h-4" aria-hidden="true" />
                   <span>Request Emergency Help (Sign Up)</span>
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold transition"
+                  className="inline-flex items-center gap-2 border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
                 >
                   <span>Sign In to Console</span>
                 </Link>
@@ -180,14 +191,14 @@ export function LandingPage() {
       </section>
 
       {/* Live Map Preview */}
-      <section aria-labelledby="map-preview-heading" className="space-y-4">
+      <section aria-labelledby="map-preview-heading" className="space-y-4 animate-fadeIn">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="map-preview-heading" className="text-2xl font-bold text-gray-900 dark:text-white">
               Live Dispatch Topology Preview
             </h2>
             <p className="text-sm text-gray-600 dark:text-slate-400">
-              Sample geospatial view linking an SOS pin, active ambulance unit, and receiving hospital.
+              Sample geospatial view in Visakhapatnam linking an SOS pin, active ambulance unit, and receiving hospital.
             </p>
           </div>
           <span className="text-xs px-2.5 py-1 rounded-full bg-white border border-gray-200 text-gray-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400">
@@ -207,7 +218,7 @@ export function LandingPage() {
       </section>
 
       {/* Workflow ("How It Works") */}
-      <section id="workflow" aria-labelledby="workflow-heading" className="space-y-6">
+      <section id="workflow" aria-labelledby="workflow-heading" className="space-y-6 animate-fadeIn">
         <div className="text-center max-w-xl mx-auto">
           <h2 id="workflow-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             How It Works
@@ -234,7 +245,7 @@ export function LandingPage() {
       </section>
 
       {/* User Roles */}
-      <section aria-labelledby="roles-heading" className="space-y-6">
+      <section aria-labelledby="roles-heading" className="space-y-6 animate-fadeIn">
         <div className="text-center max-w-xl mx-auto">
           <h2 id="roles-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Four Coordinated User Roles
@@ -266,7 +277,7 @@ export function LandingPage() {
       </section>
 
       {/* Key Features */}
-      <section aria-labelledby="features-heading" className="space-y-6">
+      <section aria-labelledby="features-heading" className="space-y-6 animate-fadeIn">
         <div className="text-center max-w-xl mx-auto">
           <h2 id="features-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Key Platform Capabilities
@@ -293,7 +304,7 @@ export function LandingPage() {
       {/* Architecture & Prototype Metrics */}
       <section
         aria-labelledby="stats-heading"
-        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm space-y-8"
+        className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 shadow-sm space-y-8 animate-fadeIn"
       >
         <div className="text-center max-w-xl mx-auto">
           <h2 id="stats-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
@@ -320,14 +331,14 @@ export function LandingPage() {
         <div className="flex flex-wrap justify-center gap-4 pt-2">
           <Link
             to={user ? `/${user.role}` : '/register'}
-            className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold transition"
+            className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
           >
             {user ? 'Go to Dashboard' : 'Create Requester Account'}
           </Link>
           {!user && (
             <Link
               to="/login"
-              className="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold transition"
+              className="border-2 border-red-600 text-red-600 hover:bg-red-600 hover:text-white dark:border-red-500/70 dark:text-white dark:hover:bg-red-600/20 px-6 py-3 rounded-xl font-semibold hover:scale-105 hover:shadow-lg transition"
             >
               Sign In with Demo Account
             </Link>
@@ -336,7 +347,7 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200 dark:border-slate-800 pt-8 text-center text-xs sm:text-sm text-gray-600 dark:text-slate-500 space-y-1">
+      <footer className="border-t border-gray-200 dark:border-slate-800 pt-8 text-center text-xs sm:text-sm text-gray-600 dark:text-slate-500 space-y-1 animate-fadeIn">
         <p>GoldenHour — Emergency Ambulance Dispatch &amp; Hospital Readiness Prototype.</p>
         <p className="text-amber-700 dark:text-amber-400/80">
           Simulation only — not connected to any real emergency dispatch or hospital system.
