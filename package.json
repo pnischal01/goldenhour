@@ -1,0 +1,21 @@
+{
+  "name": "goldenhour",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GoldenHour - Emergency Ambulance Dispatch & Hospital Readiness Simulation Prototype",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c cyan,green \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
+    "build": "npm --workspace=client run build",
+    "test": "npm --workspace=server test && npm --workspace=client test",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
+    "seed": "npm --workspace=server run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

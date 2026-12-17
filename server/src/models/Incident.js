@@ -1,0 +1,150 @@
+import mongoose from 'mongoose';
+
+export const INCIDENT_STATUSES = [
+  'REQUESTED',
+  'OFFERED',
+  'ASSIGNED',
+  'ARRIVED',
+  'TRANSPORTING',
+  'HANDED_OVER',
+  'CANCELLED',
+  'NO_AMBULANCE',
+];
+
+export const ACTIVE_INCIDENT_STATUSES = [
+  'REQUESTED',
+  'OFFERED',
+  'ASSIGNED',
+  'ARRIVED',
+  'TRANSPORTING',
+];
+
+export const EMERGENCY_TYPES = [
+  'CARDIAC',
+  'TRAUMA',
+  'STROKE',
+  'RESPIRATORY',
+  'OTHER',
+];
+
+export const VALID_TRANSITIONS = {
+  REQUESTED: ['OFFERED', 'NO_AMBULANCE', 'CANCELLED'],
+  OFFERED: ['ASSIGNED', 'REQUESTED', 'OFFERED', 'NO_AMBULANCE', 'CANCELLED'],
+  ASSIGNED: ['ARRIVED', 'CANCELLED'],
+  ARRIVED: ['TRANSPORTING', 'CANCELLED'],
+  TRANSPORTING: ['HANDED_OVER'],
+  HANDED_OVER: [],
+  CANCELLED: [],
+  NO_AMBULANCE: [],
+};
+
+const incidentSchema = new mongoose.Schema(
+  {
+    requesterId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    emergencyType: {
+      type: String,
+      enum: EMERGENCY_TYPES,
+      required: true,
+    },
+    severity: {
+      type: String,
+      enum: ['CRITICAL', 'HIGH', 'MODERATE'],
+      default: 'HIGH',
+    },
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: '',
+    },
+    status: {
+      type: String,
+      enum: INCIDENT_STATUSES,
+      default: 'REQUESTED',
+      required: true,
+      index: true,
+    },
+    location: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+        required: true,
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+        required: true,
+      },
+    },
+    offeredAmbulanceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Ambulance',
+      default: null,
+    },
+    offerExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    declinedAmbulanceIds: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: 'Ambulance',
+      default: [],
+    },
+    assignedAmbulanceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Ambulance',
+      default: null,
+    },
+    hospitalStatus: {
+      type: String,
+      enum: ['NONE', 'REQUESTED', 'ACCEPTED', 'DECLINED'],
+      default: 'NONE',
+    },
+    requestedHospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hospital',
+      default: null,
+    },
+    assignedHospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hospital',
+      default: null,
+    },
+    declinedHospitalIds: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: 'Hospital',
+      default: [],
+    },
+    bedReservedType: {
+      type: String,
+      enum: ['NONE', 'REGULAR', 'ICU'],
+      default: 'NONE',
+    },
+    offeredAt: { type: Date, default: null },
+    assignedAt: { type: Date, default: null },
+    arrivedAt: { type: Date, default: null },
+    transportingAt: { type: Date, default: null },
+    handedOverAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+incidentSchema.index({ location: '2dsphere' });
+incidentSchema.index({ status: 1, offerExpiresAt: 1 });
+
+export const Incident = mongoose.model('Incident', incidentSchema);
