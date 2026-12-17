@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { seedDatabase } from './seed/seedData.js';
 import { createApp } from './app.js';
+import { attachSocketServer } from './realtime/socket.js';
 import { startDispatchSweeper, stopDispatchSweeper } from './services/dispatchService.js';
 
 async function start() {
@@ -17,6 +18,7 @@ async function start() {
 
   const app = createApp();
   const server = http.createServer(app);
+  attachSocketServer(server);
 
   startDispatchSweeper();
 

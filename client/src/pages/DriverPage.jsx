@@ -1,0 +1,450 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Truck, Play, Pause, Navigation, CheckCircle2, X, AlertCircle, Building2 } from 'lucide-react';
+import { apiFetch } from '../lib/api.js';
+import { getSocket } from '../lib/socket.js';
+import { LiveMap } from '../components/LiveMap.jsx';
+import { StatusBadge } from '../components/StatusBadge.jsx';
+
+export function DriverPage() {
+  const [ambulance, setAmbulance] = useState(null);
+  const [incident, setIncident] = useState(null);
+  const [eta, setEta] = useState(null);
+  const [hospitals, setHospitals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState(null);
+  const [simulating, setSimulating] = useState(false);
+  const simTimerRef = useRef(null);
+
+  const loadState = useCallback(async () => {
+    try {
+      setError('');
+      const data = await apiFetch('/api/incidents/active');
+      setAmbulance(data.ambulance || null);
+      setIncident(data.incident || null);
+      setEta(data.eta || null);
+    } catch (err) {
+      setError(err.message || 'Failed to load driver console');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadState();
+  }, [loadState]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket.connected) socket.connect();
+
+    const handleConnect = () => socket.emit('sync:active');
+    const handleOffer = (payload) => {
+      if (payload?.incident) {
+        setIncident(payload.incident);
+        setEta(payload.eta || null);
+      }
+    };
+    const handleSync = (payload) => {
+      if (!payload) return;
+      setIncident(payload.incident || null);
+      setEta(payload.eta || null);
+    };
+    const handleUpdated = (payload) => {
+      if (payload?.incident) {
+        setIncident(payload.incident);
+        if (payload.eta !== undefined) setEta(payload.eta);
+        if (['HANDED_OVER', 'CANCELLED', 'NO_AMBULANCE'].includes(payload.incident.status)) {
+          setSimulating(false);
+          loadState();
+        }
+      }
+    };
+
+    socket.on('connect', handleConnect);
+    socket.on('driver:offer', handleOffer);
+    socket.on('incident:sync', handleSync);
+    socket.on('incident:updated', handleUpdated);
+
+    if (incident?._id) {
+      socket.emit('incident:join', { incidentId: incident._id });
+    }
+
+    return () => {
+      socket.off('connect', handleConnect);
+      socket.off('driver:offer', handleOffer);
+      socket.off('incident:sync', handleSync);
+      socket.off('incident:updated', handleUpdated);
+    };
+  }, [incident?._id, loadState]);
+
+  useEffect(() => {
+    if (incident?.status !== 'OFFERED' || !incident.offerExpiresAt) {
+      setSecondsLeft(null);
+      return undefined;
+    }
+    const tick = () => {
+      const diff = Math.max(0, Math.ceil((new Date(incident.offerExpiresAt).getTime() - Date.now()) / 1000));
+      setSecondsLeft(diff);
+    };
+    tick();
+    const id = setInterval(tick, 500);
+    return () => clearInterval(id);
+  }, [incident?.status, incident?.offerExpiresAt]);
+
+  const sendLocation = useCallback(async (coords) => {
+    const socket = getSocket();
+    setAmbulance((prev) =>
+      prev ? { ...prev, location: { type: 'Point', coordinates: coords } } : prev
+    );
+    if (socket.connected) {
+      socket.emit('driver:location', { lng: coords[0], lat: coords[1] });
+    } else {
+      await apiFetch('/api/ambulances/location', {
+        method: 'PATCH',
+        body: { lng: coords[0], lat: coords[1] },
+      });
+    }
+  }, []);
+
+  // Driver route simulator stepping toward incident (ASSIGNED) or hospital (TRANSPORTING)
+  useEffect(() => {
+    if (!simulating || !ambulance?.location?.coordinates || !incident) {
+      if (simTimerRef.current) clearInterval(simTimerRef.current);
+      return undefined;
+    }
+
+    const target =
+      incident.status === 'TRANSPORTING' && incident.assignedHospitalId?.location?.coordinates
+        ? incident.assignedHospitalId.location.coordinates
+        : incident.location?.coordinates;
+
+    if (!target) {
+      setSimulating(false);
+      return undefined;
+    }
+
+    simTimerRef.current = setInterval(() => {
+      setAmbulance((currentAmb) => {
+        const curr = currentAmb?.location?.coordinates;
+        if (!curr) return currentAmb;
+        const dLng = target[0] - curr[0];
+        const dLat = target[1] - curr[1];
+        const dist = Math.hypot(dLng, dLat);
+        if (dist < 0.0008) {
+          sendLocation(target);
+          setSimulating(false);
+          return currentAmb;
+        }
+        const stepRatio = Math.min(1, 0.0022 / dist);
+        const nextCoords = [
+          Number((curr[0] + dLng * stepRatio).toFixed(6)),
+          Number((curr[1] + dLat * stepRatio).toFixed(6)),
+        ];
+        sendLocation(nextCoords);
+        return {
+          ...currentAmb,
+          location: { type: 'Point', coordinates: nextCoords },
+        };
+      });
+    }, 1200);
+
+    return () => clearInterval(simTimerRef.current);
+  }, [simulating, incident, ambulance?.location?.coordinates, sendLocation]);
+
+  const handleAccept = async () => {
+    setError('');
+    try {
+      const data = await apiFetch(`/api/incidents/${incident._id}/accept`, { method: 'POST' });
+      setIncident(data.incident);
+      setEta(data.eta);
+      await loadState();
+    } catch (err) {
+      setError(err.message || 'Accept failed');
+      await loadState();
+    }
+  };
+
+  const handleDecline = async () => {
+    setError('');
+    try {
+      await apiFetch(`/api/incidents/${incident._id}/decline`, { method: 'POST' });
+      setIncident(null);
+      await loadState();
+    } catch (err) {
+      setError(err.message || 'Decline failed');
+    }
+  };
+
+  const handleStatusChange = async (status) => {
+    setError('');
+    try {
+      const data = await apiFetch(`/api/incidents/${incident._id}/status`, {
+        method: 'PATCH',
+        body: { status },
+      });
+      setIncident(data.incident);
+      setEta(data.eta);
+      if (status === 'HANDED_OVER') {
+        setSimulating(false);
+        setIncident(null);
+        await loadState();
+      }
+    } catch (err) {
+      setError(err.message || 'Status update failed');
+    }
+  };
+
+  const toggleAvailability = async () => {
+    if (!ambulance) return;
+    const next = ambulance.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE';
+    try {
+      const data = await apiFetch('/api/ambulances/status', {
+        method: 'PATCH',
+        body: { status: next },
+      });
+      setAmbulance(data.ambulance);
+    } catch (err) {
+      setError(err.message || 'Cannot change status');
+    }
+  };
+
+  const fetchRankedHospitals = async () => {
+    if (!incident) return;
+    setError('');
+    try {
+      const [lng, lat] = ambulance?.location?.coordinates || incident.location.coordinates;
+      const data = await apiFetch(
+        `/api/hospitals/ranked?lng=${lng}&lat=${lat}&emergencyType=${incident.emergencyType}`
+      );
+      setHospitals(data.hospitals || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load hospital rankings');
+    }
+  };
+
+  const requestHospital = async (hospitalId) => {
+    setError('');
+    try {
+      const bedType = incident.severity === 'CRITICAL' ? 'ICU' : 'REGULAR';
+      const data = await apiFetch(`/api/incidents/${incident._id}/hospital-request`, {
+        method: 'POST',
+        body: { hospitalId, bedType },
+      });
+      setIncident(data.incident);
+    } catch (err) {
+      setError(err.message || 'Hospital request failed');
+    }
+  };
+
+  if (loading) {
+    return <div className="py-16 text-center text-slate-400">Loading driver console...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Truck className="w-6 h-6 text-cyan-400" aria-hidden="true" />
+            <span>Driver Console — {ambulance?.callSign || 'Unassigned'}</span>
+          </h1>
+          <p className="text-sm text-slate-400">
+            Unit status: <strong className="text-slate-200">{ambulance?.status}</strong> •{' '}
+            {ambulance?.vehicleType}
+          </p>
+        </div>
+
+        {ambulance && !ambulance.activeIncidentId && (
+          <button
+            type="button"
+            onClick={toggleAvailability}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200"
+          >
+            Switch to {ambulance.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE'}
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/40 text-red-300 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1 space-y-4">
+          {!incident ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
+              <p className="text-slate-200 font-semibold">Standby — No Active Dispatch</p>
+              <p className="text-xs text-slate-400">
+                Stay AVAILABLE to receive nearest SOS dispatch offers (20s response window).
+              </p>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-wider text-slate-400">Dispatch Task</span>
+                <StatusBadge status={incident.status} />
+              </div>
+
+              <div>
+                <div className="text-lg font-bold text-white">{incident.emergencyType}</div>
+                <div className="text-xs text-slate-400">
+                  Severity: {incident.severity} • {incident.address || 'Pinned Coordinates'}
+                </div>
+                {incident.notes && <p className="text-xs text-slate-300 mt-1">{incident.notes}</p>}
+              </div>
+
+              {eta && <div className="text-xs text-cyan-300">{eta.label}</div>}
+
+              {incident.status === 'OFFERED' && (
+                <div className="p-4 rounded-xl bg-orange-500/10 border border-orange-500/40 space-y-3">
+                  <div className="text-sm font-semibold text-orange-200">
+                    Incoming SOS Offer ({secondsLeft ?? 20}s remaining)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleAccept}
+                      className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-1"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDecline}
+                      className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-red-900 text-slate-200 text-sm font-semibold flex items-center justify-center gap-1"
+                    >
+                      <X className="w-4 h-4" />
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSimulating((s) => !s)}
+                      className="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      {simulating ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      <span>{simulating ? 'Pause GPS Simulator' : 'Start GPS Simulator'}</span>
+                    </button>
+                  </div>
+
+                  {incident.status === 'ASSIGNED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange('ARRIVED')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold"
+                    >
+                      Mark Arrived at Scene
+                    </button>
+                  )}
+
+                  {incident.status === 'ARRIVED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange('TRANSPORTING')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold"
+                    >
+                      Start Transport to Hospital
+                    </button>
+                  )}
+
+                  {incident.status === 'TRANSPORTING' && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange('HANDED_OVER')}
+                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
+                    >
+                      Complete Hospital Handover
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {incident && ['ASSIGNED', 'ARRIVED', 'TRANSPORTING'].includes(incident.status) && (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-white flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-emerald-400" />
+                  <span>Hospital Readiness</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={fetchRankedHospitals}
+                  className="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700"
+                >
+                  Rank Hospitals
+                </button>
+              </div>
+
+              {incident.hospitalStatus !== 'NONE' && (
+                <div className="text-xs p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                  Hospital Status: <strong>{incident.hospitalStatus}</strong>
+                  {incident.assignedHospitalId?.name && ` — ${incident.assignedHospitalId.name}`}
+                  {incident.requestedHospitalId?.name &&
+                    incident.hospitalStatus === 'REQUESTED' &&
+                    ` — ${incident.requestedHospitalId.name}`}
+                </div>
+              )}
+
+              {hospitals.length > 0 && (
+                <ul className="space-y-2 max-h-60 overflow-y-auto">
+                  {hospitals.map((h) => (
+                    <li
+                      key={h._id}
+                      className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="font-semibold text-slate-200">{h.name}</div>
+                        <div className="text-slate-400">
+                          {h.distanceKm} km • Beds: {h.freeBeds} • ICU: {h.freeIcuBeds}
+                          {h.specialtyMatch ? ' • Specialty Match' : ''}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={incident.hospitalStatus === 'ACCEPTED' || incident.hospitalStatus === 'REQUESTED'}
+                        onClick={() => requestHospital(h._id)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-semibold shrink-0"
+                      >
+                        Request
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-2 space-y-2">
+          <div className="text-xs text-slate-400 flex items-center gap-1.5">
+            <Navigation className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Click anywhere on the map to manually reposition your simulated ambulance GPS.</span>
+          </div>
+          <LiveMap
+            center={ambulance?.location?.coordinates || [-122.415, 37.778]}
+            incidentCoords={incident?.location?.coordinates || null}
+            ambulanceCoords={ambulance?.location?.coordinates || null}
+            ambulanceLabel={ambulance?.callSign || 'Ambulance'}
+            hospitalCoords={incident?.assignedHospitalId?.location?.coordinates || null}
+            hospitalLabel={incident?.assignedHospitalId?.name || 'Hospital'}
+            onSelectLocation={sendLocation}
+            heightClass="h-[480px]"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

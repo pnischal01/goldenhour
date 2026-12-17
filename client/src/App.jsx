@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { Layout } from './components/Layout.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { RequesterPage } from './pages/RequesterPage.jsx';
+import { DriverPage } from './pages/DriverPage.jsx';
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
@@ -44,7 +46,7 @@ function HomeRedirect() {
 
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <Layout>
           <Routes>
@@ -55,7 +57,7 @@ export function App() {
               path="/requester"
               element={
                 <ProtectedRoute allowedRoles={['requester']}>
-                  <RolePlaceholder title="Requester SOS Console" role="requester" />
+                  <RequesterPage />
                 </ProtectedRoute>
               }
             />
@@ -63,7 +65,7 @@ export function App() {
               path="/driver"
               element={
                 <ProtectedRoute allowedRoles={['driver']}>
-                  <RolePlaceholder title="Driver Dispatch Console" role="driver" />
+                  <DriverPage />
                 </ProtectedRoute>
               }
             />
