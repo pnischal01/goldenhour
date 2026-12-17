@@ -47,6 +47,11 @@ const ambulanceSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
   },
   {
     timestamps: true,

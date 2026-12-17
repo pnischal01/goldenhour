@@ -44,6 +44,11 @@ const userSchema = new mongoose.Schema(
       ref: 'Ambulance',
       default: null,
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
   },
   {
     timestamps: true,

@@ -9,6 +9,7 @@ import {
 } from '../models/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateQuery } from '../middleware/validate.js';
+import { runAdminDemoScenario } from '../services/demoService.js';
 
 const router = express.Router();
 
@@ -199,10 +200,19 @@ router.get('/incidents', validateQuery(incidentsQuerySchema), async (req, res, n
 router.get('/fleet', async (_req, res, next) => {
   try {
     const [ambulances, hospitals] = await Promise.all([
-      Ambulance.find().sort({ callSign: 1 }).populate('driverId', 'name email'),
-      Hospital.find().sort({ name: 1 }),
+      Ambulance.find({ isDemo: { $ne: true } }).sort({ callSign: 1 }).populate('driverId', 'name email'),
+      Hospital.find({ isDemo: { $ne: true } }).sort({ name: 1 }),
     ]);
     return res.json({ ambulances, hospitals });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/demo/run', async (_req, res, next) => {
+  try {
+    const result = await runAdminDemoScenario();
+    return res.status(201).json(result);
   } catch (err) {
     return next(err);
   }

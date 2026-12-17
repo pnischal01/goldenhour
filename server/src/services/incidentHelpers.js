@@ -7,6 +7,7 @@ export async function logIncidentEvent({
   toStatus = null,
   actorId = null,
   actorRole = 'system',
+  isDemo = false,
   metadata = {},
 }) {
   return IncidentEvent.create({
@@ -16,6 +17,7 @@ export async function logIncidentEvent({
     toStatus,
     actorId,
     actorRole,
+    isDemo: Boolean(isDemo),
     metadata,
   });
 }

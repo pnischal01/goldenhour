@@ -4,13 +4,21 @@ import { env } from '../config/env.js';
 import { getPopulatedIncident, logIncidentEvent } from './incidentHelpers.js';
 import { getNotifier } from '../realtime/bus.js';
 
-export async function rankHospitals({ lng, lat, emergencyType = 'OTHER', severity = 'HIGH' }) {
+export async function rankHospitals({
+  lng,
+  lat,
+  emergencyType = 'OTHER',
+  severity = 'HIGH',
+  isDemo = false,
+}) {
+  const demoFilter = isDemo ? true : { $ne: true };
   const hospitals = await Hospital.aggregate([
     {
       $geoNear: {
         near: { type: 'Point', coordinates: [lng, lat] },
         distanceField: 'distanceMeters',
         spherical: true,
+        query: { isDemo: demoFilter },
       },
     },
   ]);
@@ -83,6 +91,7 @@ export async function autoPreAlertHospital(
     lat,
     emergencyType: incident.emergencyType,
     severity: incident.severity,
+    isDemo: Boolean(incident.isDemo),
   });
 
   const declinedSet = new Set((incident.declinedHospitalIds || []).map((id) => id.toString()));

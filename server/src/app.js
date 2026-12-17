@@ -34,10 +34,12 @@ export function createApp() {
   app.use(cookieParser());
 
   app.get('/api/health', (_req, res) => {
+    const isProd = process.env.NODE_ENV === 'production';
     res.json({
       ok: true,
       service: 'goldenhour',
       simulation: true,
+      demoModeEnabled: !isProd,
       disclaimer: 'Simulation prototype only — not a real emergency service.',
     });
   });

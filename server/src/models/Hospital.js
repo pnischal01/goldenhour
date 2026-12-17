@@ -66,6 +66,11 @@ const hospitalSchema = new mongoose.Schema(
         required: true,
       },
     },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
   },
   {
     timestamps: true,

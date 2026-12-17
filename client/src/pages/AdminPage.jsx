@@ -7,6 +7,8 @@ import {
   Activity,
   Truck,
   Building2,
+  PlayCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -32,6 +34,15 @@ export function AdminPage() {
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [runningDemo, setRunningDemo] = useState(false);
+  const [demoResult, setDemoResult] = useState(null);
+
+  useEffect(() => {
+    apiFetch('/api/health')
+      .then((h) => setDemoEnabled(Boolean(h.demoModeEnabled)))
+      .catch(() => {});
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -70,6 +81,21 @@ export function AdminPage() {
       setSelectedDetail(detail);
     } catch (err) {
       setError(err.message || 'Failed to load incident timeline');
+    }
+  };
+
+  const handleRunDemo = async () => {
+    setError('');
+    setRunningDemo(true);
+    try {
+      const res = await apiFetch('/api/admin/demo/run', { method: 'POST' });
+      setDemoResult(res);
+      setSelectedDetail({ incident: res.incident, events: res.events });
+      await loadDashboard();
+    } catch (err) {
+      setError(err.message || 'Failed to run demo mode');
+    } finally {
+      setRunningDemo(false);
     }
   };
 
@@ -113,15 +139,53 @@ export function AdminPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadDashboard}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-100 text-xs font-medium text-gray-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
-        >
-          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {demoEnabled && (
+            <button
+              type="button"
+              disabled={runningDemo}
+              onClick={handleRunDemo}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-xs font-semibold text-white transition"
+            >
+              <PlayCircle className="w-4 h-4" aria-hidden="true" />
+              <span>{runningDemo ? 'Running Demo...' : 'Run Guided Demo'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-100 text-xs font-medium text-gray-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
+
+      {demoResult && (
+        <section
+          aria-label="Guided demo run summary"
+          className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30 space-y-2"
+        >
+          <div className="text-sm font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span>Guided Demo Completed (Tagged Demo Data Only)</span>
+          </div>
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+            {demoResult.steps.map((s, idx) => (
+              <li
+                key={s.step}
+                className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-slate-800"
+              >
+                <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                  {idx + 1}. {s.step.replace(/_/g, ' ')}
+                </div>
+                <div className="text-gray-700 dark:text-slate-300 mt-0.5">{s.detail}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {error && (
         <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300 text-sm flex items-center gap-2">
@@ -247,7 +311,14 @@ export function AdminPage() {
               <tbody className="divide-y divide-gray-200 dark:divide-slate-800/70">
                 {incidents.map((inc) => (
                   <tr key={inc._id} className="hover:bg-gray-50 dark:hover:bg-slate-950/60">
-                    <td className="py-2.5 pr-3 font-semibold text-gray-900 dark:text-slate-200">{inc.emergencyType}</td>
+                    <td className="py-2.5 pr-3 font-semibold text-gray-900 dark:text-slate-200">
+                      {inc.emergencyType}
+                      {inc.isDemo && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200 text-[10px]">
+                          DEMO
+                        </span>
+                      )}
+                    </td>
                     <td className="py-2.5 pr-3">
                       <StatusBadge status={inc.status} />
                     </td>

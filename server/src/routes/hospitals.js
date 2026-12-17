@@ -25,7 +25,7 @@ const capacitySchema = z.object({
 
 router.get('/', requireAuth, async (_req, res, next) => {
   try {
-    const hospitals = await Hospital.find().sort({ name: 1 });
+    const hospitals = await Hospital.find({ isDemo: { $ne: true } }).sort({ name: 1 });
     return res.json({ hospitals });
   } catch (err) {
     return next(err);

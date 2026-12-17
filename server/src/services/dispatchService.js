@@ -44,6 +44,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
     return incident;
   }
 
+  const demoFilter = incident.isDemo ? true : { $ne: true };
   const candidates = await Ambulance.aggregate([
     {
       $geoNear: {
@@ -53,6 +54,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
         query: {
           status: 'AVAILABLE',
           activeIncidentId: null,
+          isDemo: demoFilter,
           _id: { $nin: incident.declinedAmbulanceIds || [] },
         },
       },
@@ -162,6 +164,7 @@ export async function offerNearestAmbulance(incidentId, { offerTimeoutMs = env.o
 export async function createSosIncident({
   requesterId = null,
   isGuest = false,
+  isDemo = false,
   guestKeyHash = null,
   lng,
   lat,
@@ -217,6 +220,7 @@ export async function createSosIncident({
     incident = await Incident.create({
       requesterId: isGuest ? null : requesterId,
       isGuest: Boolean(isGuest),
+      isDemo: Boolean(isDemo),
       guestKeyHash: isGuest ? guestKeyHash : null,
       emergencyType,
       severity,
@@ -574,12 +578,14 @@ export async function processNoAmbulanceQueue({
   const availableCount = await Ambulance.countDocuments({
     status: 'AVAILABLE',
     activeIncidentId: null,
+    isDemo: { $ne: true },
   });
   if (availableCount === 0) return [];
 
   const now = new Date();
   const candidates = await Incident.find({
     status: 'NO_AMBULANCE',
+    isDemo: { $ne: true },
     $expr: { $lt: ['$retryCount', '$maxRetries'] },
     $or: [{ nextRetryAt: null }, { nextRetryAt: { $lte: now } }],
   })
@@ -591,6 +597,7 @@ export async function processNoAmbulanceQueue({
     const stillAvailable = await Ambulance.exists({
       status: 'AVAILABLE',
       activeIncidentId: null,
+      isDemo: { $ne: true },
     });
     if (!stillAvailable) break;
 
