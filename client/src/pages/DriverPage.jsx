@@ -1,9 +1,23 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Truck, Play, Pause, Navigation, CheckCircle2, X, AlertCircle, Building2 } from 'lucide-react';
+import {
+  Truck,
+  Play,
+  Pause,
+  Navigation,
+  CheckCircle2,
+  X,
+  AlertCircle,
+  Building2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { apiFetch } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
+import { playOfferAlertTone } from '../lib/sound.js';
 import { LiveMap } from '../components/LiveMap.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { SeverityBadge } from '../components/SeverityBadge.jsx';
+import { CountdownRing } from '../components/CountdownRing.jsx';
 
 export function DriverPage() {
   const [ambulance, setAmbulance] = useState(null);
@@ -15,7 +29,40 @@ export function DriverPage() {
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [bedType, setBedType] = useState('REGULAR');
   const [simulating, setSimulating] = useState(false);
+  const [muted, setMuted] = useState(() => {
+    try {
+      return window.localStorage.getItem('gh_sound_muted') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const simTimerRef = useRef(null);
+  const lastAlertedOfferRef = useRef(null);
+
+  const toggleMute = () => {
+    setMuted((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('gh_sound_muted', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (
+      incident?.status === 'OFFERED' &&
+      incident._id &&
+      lastAlertedOfferRef.current !== incident._id
+    ) {
+      lastAlertedOfferRef.current = incident._id;
+      if (!muted) {
+        playOfferAlertTone();
+      }
+    }
+  }, [incident?.status, incident?._id, muted]);
 
   const loadState = useCallback(async () => {
     try {
@@ -263,15 +310,32 @@ export function DriverPage() {
           </p>
         </div>
 
-        {ambulance && !ambulance.activeIncidentId && (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={toggleAvailability}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 text-xs font-semibold dark:text-slate-200"
+            onClick={toggleMute}
+            aria-pressed={muted}
+            aria-label={muted ? 'Unmute offer alerts' : 'Mute offer alerts'}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 text-xs font-semibold dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
-            Switch to {ambulance.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE'}
+            {muted ? (
+              <VolumeX className="w-4 h-4 text-gray-500" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+            )}
+            <span>{muted ? 'Muted' : 'Sound On'}</span>
           </button>
-        )}
+
+          {ambulance && !ambulance.activeIncidentId && (
+            <button
+              type="button"
+              onClick={toggleAvailability}
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-100 border border-gray-300 text-gray-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 text-xs font-semibold dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              Switch to {ambulance.status === 'OFFLINE' ? 'AVAILABLE' : 'OFFLINE'}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -297,10 +361,13 @@ export function DriverPage() {
                 <StatusBadge status={incident.status} />
               </div>
 
-              <div>
-                <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
-                <div className="text-xs text-gray-600 dark:text-slate-400">
-                  Severity: {incident.severity} • {incident.address || 'Pinned Coordinates'}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
+                  <SeverityBadge severity={incident.severity} />
+                </div>
+                <div className="text-xs text-gray-600 dark:text-slate-400 w-full">
+                  {incident.address || 'Pinned Coordinates'}
                 </div>
                 {incident.notes && <p className="text-xs text-gray-700 dark:text-slate-300 mt-1">{incident.notes}</p>}
               </div>
@@ -328,25 +395,37 @@ export function DriverPage() {
               {eta && <div className="text-xs text-cyan-700 dark:text-cyan-300">{eta.label}</div>}
 
               {incident.status === 'OFFERED' && (
-                <div className="p-4 rounded-xl bg-orange-50 border border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/40 space-y-3">
-                  <div className="text-sm font-semibold text-orange-900 dark:text-orange-200">
-                    Incoming SOS Offer ({secondsLeft ?? 20}s remaining)
+                <div
+                  role="region"
+                  aria-live="polite"
+                  className="p-4 rounded-xl bg-orange-50 border border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/40 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-bold text-orange-950 dark:text-orange-100">
+                        Incoming SOS Offer
+                      </div>
+                      <div className="text-xs text-orange-800 dark:text-orange-300">
+                        Accept within {secondsLeft ?? 20}s before auto-reassignment
+                      </div>
+                    </div>
+                    <CountdownRing secondsLeft={secondsLeft ?? 20} totalSeconds={20} label="Offer countdown" />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={handleAccept}
-                      className="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-1"
+                      className="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                       Accept
                     </button>
                     <button
                       type="button"
                       onClick={handleDecline}
-                      className="py-2 px-3 rounded-xl bg-gray-100 hover:bg-red-100 text-gray-800 hover:text-red-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-red-900 dark:text-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center justify-center gap-1"
+                      className="py-3 px-3 rounded-xl bg-gray-100 hover:bg-red-100 text-gray-800 hover:text-red-700 border border-gray-300 dark:bg-slate-800 dark:hover:bg-red-900 dark:text-slate-200 dark:border-slate-700 text-sm font-bold flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-4 h-4" aria-hidden="true" />
                       Decline
                     </button>
                   </div>

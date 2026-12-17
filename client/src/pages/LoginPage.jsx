@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { apiFetch } from '../lib/api.js';
 import { AlertCircle, LogIn } from 'lucide-react';
 
 const ROLE_EMAIL_PRESETS = [
@@ -17,6 +18,17 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showDemoQuickFill, setShowDemoQuickFill] = useState(false);
+
+  useEffect(() => {
+    if (import.meta.env.PROD) {
+      setShowDemoQuickFill(false);
+      return;
+    }
+    apiFetch('/api/health')
+      .then((h) => setShowDemoQuickFill(Boolean(h.demoModeEnabled)))
+      .catch(() => setShowDemoQuickFill(false));
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,24 +104,26 @@ export function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 pt-5 border-t border-gray-200 dark:border-slate-800">
-        <p className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-          Seeded Demo Emails (password printed in server terminal)
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {ROLE_EMAIL_PRESETS.map((preset) => (
-            <button
-              key={preset.email}
-              type="button"
-              onClick={() => setEmail(preset.email)}
-              className="text-left px-2.5 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 text-xs transition"
-            >
-              <div className="font-semibold text-gray-900 dark:text-slate-200">{preset.label}</div>
-              <div className="text-gray-500 dark:text-slate-400 truncate">{preset.email}</div>
-            </button>
-          ))}
+      {showDemoQuickFill && (
+        <div className="mt-6 pt-5 border-t border-gray-200 dark:border-slate-800">
+          <p className="text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+            Seeded Demo Emails (password printed in server terminal)
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {ROLE_EMAIL_PRESETS.map((preset) => (
+              <button
+                key={preset.email}
+                type="button"
+                onClick={() => setEmail(preset.email)}
+                className="text-left px-2.5 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 transition"
+              >
+                <div className="font-semibold text-gray-900 dark:text-slate-200">{preset.label}</div>
+                <div className="text-gray-500 dark:text-slate-400 truncate">{preset.email}</div>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="mt-5 text-center text-sm text-gray-600 dark:text-slate-400">
         Need a requester account?{' '}

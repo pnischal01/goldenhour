@@ -24,6 +24,7 @@ import { getSocket } from '../lib/socket.js';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { LiveMap } from '../components/LiveMap.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { SeverityBadge } from '../components/SeverityBadge.jsx';
 import { IncidentTimeline } from '../components/IncidentTimeline.jsx';
 
 export function AdminPage() {
@@ -301,6 +302,7 @@ export function AdminPage() {
               <thead>
                 <tr className="border-b border-gray-200 dark:border-slate-800 text-gray-500 dark:text-slate-400">
                   <th className="pb-2 pr-3">Type</th>
+                  <th className="pb-2 pr-3">Severity</th>
                   <th className="pb-2 pr-3">Status</th>
                   <th className="pb-2 pr-3">Requester</th>
                   <th className="pb-2 pr-3">Unit</th>
@@ -318,6 +320,9 @@ export function AdminPage() {
                           DEMO
                         </span>
                       )}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <SeverityBadge severity={inc.severity} />
                     </td>
                     <td className="py-2.5 pr-3">
                       <StatusBadge status={inc.status} />

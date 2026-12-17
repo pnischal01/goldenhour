@@ -3,6 +3,8 @@ import { Building2, CheckCircle2, X, BedDouble, AlertCircle, RefreshCw } from 'l
 import { apiFetch } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { SeverityBadge } from '../components/SeverityBadge.jsx';
+import { CountdownRing } from '../components/CountdownRing.jsx';
 
 export function HospitalPage() {
   const [hospital, setHospital] = useState(null);
@@ -206,20 +208,28 @@ export function HospitalPage() {
                   className="p-4 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-gray-900 dark:text-white">{inc.emergencyType}</span>
+                      <SeverityBadge severity={inc.severity} />
                       <StatusBadge status={inc.status} />
                       <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 dark:bg-slate-800 dark:text-slate-300">
                         {inc.bedReservedType} BED
                       </span>
                     </div>
-                    <div className="text-xs text-gray-600 dark:text-slate-400">
-                      Severity: {inc.severity} • Unit: {inc.assignedAmbulanceId?.callSign || 'Assigned'} •{' '}
-                      Hospital Status: <strong className="text-gray-900 dark:text-slate-200">{inc.hospitalStatus}</strong>
+                    <div className="text-xs text-gray-600 dark:text-slate-400 flex items-center gap-2">
+                      <span>
+                        Unit: {inc.assignedAmbulanceId?.callSign || 'Assigned'} •{' '}
+                        Hospital Status: <strong className="text-gray-900 dark:text-slate-200">{inc.hospitalStatus}</strong>
+                      </span>
                       {inc.hospitalStatus === 'REQUESTED' && inc.hospitalOfferExpiresAt && (
-                        <span className="ml-1.5 text-amber-700 dark:text-amber-300 font-semibold">
-                          ({Math.max(0, Math.ceil((new Date(inc.hospitalOfferExpiresAt).getTime() - nowMs) / 1000))}s left)
-                        </span>
+                        <CountdownRing
+                          secondsLeft={Math.max(
+                            0,
+                            Math.ceil((new Date(inc.hospitalOfferExpiresAt).getTime() - nowMs) / 1000)
+                          )}
+                          totalSeconds={20}
+                          label="Hospital pre-alert countdown"
+                        />
                       )}
                     </div>
                     {inc.patientDetails &&

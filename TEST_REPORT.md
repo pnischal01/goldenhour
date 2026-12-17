@@ -1,40 +1,46 @@
-# GoldenHour Test Report
+# GoldenHour Test Report (`improvements` branch)
 
-> **Simulation Notice:** All tests were executed against the GoldenHour simulation prototype using an in-memory MongoDB replica set (`mongodb-memory-server`), Express/Supertest, Socket.IO, Vitest, React Testing Library, and headless Google Chrome via `playwright-core`.
+> **Simulation Notice:** All tests were executed against the GoldenHour simulation prototype using an in-memory MongoDB replica set (`mongodb-memory-server@12.0.0`), Express/Supertest, Socket.IO, Vitest `5.1.2`, React Testing Library, and headless Google Chrome via `playwright-core`.
 
 ## Summary
 
 | Suite / Command | Result | Details |
 |---|---|---|
-| `npm --workspace=server test` | **PASSED** | 5 test files, 23 integration/unit tests passed |
-| `npm --workspace=client test` | **PASSED** | 1 test file, 1 component test passed |
+| `npm --workspace=server test` | **PASSED** | 10 test files, 39 integration/unit tests passed |
+| `npm --workspace=client test` | **PASSED** | 1 test file, 3 UI/component tests passed |
 | `npm run build` | **PASSED** | Vite production bundle built cleanly with route code-splitting |
 | `npm run test:e2e` | **PASSED** | Full multi-role headless Chrome E2E flow passed with 0 page errors |
-| `npm run seed` | **PASSED** | Seed script exited `0` and generated local demo credentials |
+| `npm audit` | **PASSED** | `found 0 vulnerabilities` (0 moderate, 0 high, 0 critical) |
 
 ---
 
-## Minimum Required Test Coverage Matrix
+## Coverage Matrix Across Baseline & All 8 Improvement Phases
 
-| Requirement | Test File / Verification | Status |
+| Area / Phase | Test File(s) | Status |
 |---|---|---|
-| Auth & role access (register forces `requester`, login, logout, `/me`, role guards) | `server/tests/auth.test.js`, `server/tests/dispatch.test.js`, `server/tests/admin.test.js` | Verified |
-| Invalid input rejection (Zod validation, invalid IDs, capacity > total) | `server/tests/auth.test.js`, `server/tests/hospitals.test.js` | Verified |
-| Invalid state transitions rejected (`409 INVALID_TRANSITION`) | `server/tests/dispatch.test.js` | Verified |
-| Concurrent SOS requests for one ambulance | `server/tests/dispatch.test.js` | Verified |
-| Accept after 20s expiry rejected & reassigned | `server/tests/dispatch.test.js` | Verified |
-| Decline and timeout reassignment (including `NO_AMBULANCE` & restart recovery) | `server/tests/dispatch.test.js` | Verified |
-| Unauthorised socket connection & incident/room access | `server/tests/realtime.test.js`, `server/tests/dispatch.test.js` | Verified |
-| Live location broadcast & reconnect state resync | `server/tests/realtime.test.js` | Verified |
-| Hospital ranking & capacity race preventing overbooking | `server/tests/hospitals.test.js` | Verified |
-| Admin aggregation pipelines (status counts, response times, hotspots) | `server/tests/admin.test.js` | Verified |
-| Full browser end-to-end flow (Requester &rarr; Driver &rarr; Hospital &rarr; Handover &rarr; Admin) | `tests/e2e/run-e2e.mjs` | Verified |
+| Auth, RBAC, Zod validation & Helmet headers | `server/tests/auth.test.js`, `server/tests/admin.test.js` | Verified |
+| Atomic dispatch, 20s DB expiry, reassignment & state machine | `server/tests/dispatch.test.js` | Verified |
+| Authenticated Socket.IO rooms, live location & reconnect resync | `server/tests/realtime.test.js` | Verified |
+| Phase 1: Hospital pre-alert, DB expiry reassignment, driver override, bed release & `NO_HOSPITAL` | `server/tests/hospitals.test.js` | Verified |
+| Phase 2: Explainable hospital ranking (`scoreBreakdown`, `scoreReasons`) | `server/tests/hospitals.test.js` | Verified |
+| Phase 3: Server-side OSRM routing, caching, throttling & distance fallback (mocked `fetch`) | `server/tests/routing.test.js` | Verified |
+| Phase 4: `NO_AMBULANCE` priority retry queue (`CRITICAL` first, oldest first, maxRetries, atomic claim) | `server/tests/retryQueue.test.js` | Verified |
+| Phase 5: Patient pre-arrival details restricted to requester, assigned driver, hospital & admin | `server/tests/patientDetails.test.js` | Verified |
+| Phase 6: Guest SOS (scoped single-incident token, duplicate protection, strict rate limiting, socket guard) | `server/tests/guest.test.js` | Verified |
+| Phase 7: Admin-only guided demo mode (`isDemo: true` isolation & disabled in production) | `server/tests/demoMode.test.js` | Verified |
+| Phase 8: Light/dark toggle, `SeverityBadge` (text+icon), `CountdownRing`, production demo quick-fill disabled | `client/src/App.test.jsx` | Verified |
+| Full multi-role browser E2E flow | `tests/e2e/run-e2e.mjs` | Verified |
 
 ---
 
 ## Verbatim Command Output
 
-### 1. `npm test` (Server & Client Vitest Suites)
+### 1. `npm audit`
+```text
+found 0 vulnerabilities
+```
+
+### 2. `npm test` (Server & Client Vitest Suites)
 ```text
 > goldenhour@1.0.0 test
 > npm --workspace=server test && npm --workspace=client test
@@ -44,51 +50,69 @@
 > vitest run
 
 
- RUN  v3.2.7 C:/Users/potla/Desktop/emergency_ambulance dispatch/server
+ RUN  v5.1.2 C:/Users/potla/Desktop/emergency_ambulance dispatch/server
 
- ✓ tests/dispatch.test.js (8 tests) 4609ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > enforces role access on SOS creation and driver actions  431ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > enforces one active incident per requester  303ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > offers the nearest available ambulance with a ~20s DB expiry and prevents unauthorized viewing  365ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > prevents two concurrent SOS requests from claiming the single available ambulance  345ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > rejects driver accept after 20s expiry and reassigns to next nearest ambulance  393ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > recovers expired offers stored in DB on startup sweep  311ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > reassigns on decline and transitions to NO_AMBULANCE when all ambulances decline  694ms
-   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions > rejects invalid state transitions and supports full valid dispatch lifecycle  438ms
- ✓ tests/hospitals.test.js (4 tests) 3593ms
-   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection > ranks hospitals by distance, free beds, ICU and specialty  333ms
-   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection > handles hospital request, decline, and accept with bed reservation  1010ms
-   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection > prevents hospital bed overbooking under concurrent accepts for the last free bed  775ms
- ✓ tests/admin.test.js (2 tests) 3093ms
-   ✓ Phase 5: Admin Dashboard & Aggregation Pipelines > denies non-admin roles access to /api/admin endpoints  413ms
-   ✓ Phase 5: Admin Dashboard & Aggregation Pipelines > returns aggregated status counts, response times, hotspots, and filtered incidents  325ms
- ✓ tests/realtime.test.js (3 tests) 2624ms
-   ✓ Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync > blocks unauthorized user from joining an incident room and receiving broadcasts  563ms
-   ✓ Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync > broadcasts live ambulance location and ETA to authorized room and resyncs on reconnect  585ms
- ✓ tests/auth.test.js (6 tests) 2595ms
-   ✓ Phase 1: Auth, Security & Role Access > registers a new user and forces role=requester even if role=admin is supplied  303ms
+ ✓ tests/dispatch.test.js (8 tests) 4292ms
+   ✓ Phase 2: Atomic Dispatch, Concurrency, Expiry & State Transitions (8)
+     ✓ enforces role access on SOS creation and driver actions 411ms
+     ✓ offers the nearest available ambulance with a ~20s DB expiry and prevents unauthorized viewing 348ms
+     ✓ prevents two concurrent SOS requests from claiming the single available ambulance 345ms
+     ✓ rejects driver accept after 20s expiry and reassigns to next nearest ambulance 391ms
+     ✓ reassigns on decline and transitions to NO_AMBULANCE when all ambulances decline 678ms
+     ✓ rejects invalid state transitions and supports full valid dispatch lifecycle 432ms
+ ✓ tests/hospitals.test.js (7 tests) 5506ms
+   ✓ Phase 4: Hospital Ranking, Readiness & Capacity Race Protection (7)
+     ✓ ranks hospitals by distance, free beds, ICU and specialty 303ms
+     ✓ handles hospital request, decline, and accept with bed reservation 638ms
+     ✓ prevents hospital bed overbooking under concurrent accepts for the last free bed 757ms
+     ✓ auto pre-alerts best hospital on ambulance assignment, handles timeout/decline reassignment, and handles NO_HOSPITAL 1365ms
+     ✓ supports driver override with prior bed release, blocks duplicate reservation, and releases bed on cancel 703ms
+     ✓ recovers expired hospital pre-alerts via processExpiredHospitalRequests 379ms
+ ✓ tests/realtime.test.js (3 tests) 2323ms
+   ✓ Phase 3: Authenticated Socket.IO, Live Tracking & Reconnect Resync (3)
+     ✓ blocks unauthorized user from joining an incident room and receiving broadcasts 540ms
+     ✓ broadcasts live ambulance location and ETA to authorized room and resyncs on reconnect 567ms
+ ✓ tests/demoMode.test.js (3 tests) 2317ms
+   ✓ Phase 7: Admin-Only Guided Demo Mode (3)
+     ✓ denies non-admin roles from running demo mode 463ms
+     ✓ executes full guided demo scenario using only tagged demo data without touching live fleet 556ms
+ ✓ tests/retryQueue.test.js (4 tests) 2713ms
+   ✓ Phase 4: NO_AMBULANCE Retry Queue, Priority Order & Limits (4)
+     ✓ retries NO_AMBULANCE critical first then oldest when an ambulance becomes AVAILABLE 571ms
+     ✓ triggers retry queue on handover and enforces maxRetries limit 615ms
+ ✓ tests/patientDetails.test.js (1 test) 2053ms
+   ✓ Phase 5: Patient Pre-Arrival Details & Visibility Controls (1)
+     ✓ hides patientDetails from offered-but-unassigned driver and exposes only to requester, assigned driver, hospital and admin 1026ms
+ ✓ tests/auth.test.js (6 tests) 2252ms
+ ✓ tests/guest.test.js (2 tests) 1737ms
+   ✓ Phase 6: Guest SOS, Short-Lived Scoped Token, Duplicate & Rate-Limit Protection (2)
+     ✓ creates guest SOS without registration, scopes token to that single incident, and enforces duplicate protection 458ms
+ ✓ tests/admin.test.js (2 tests) 1668ms
+   ✓ Phase 5: Admin Dashboard & Aggregation Pipelines (2)
+     ✓ denies non-admin roles access to /api/admin endpoints 354ms
+ ✓ tests/routing.test.js (3 tests) 43ms
 
- Test Files  5 passed (5)
-      Tests  23 passed (23)
-   Start at  16:38:30
-   Duration  29.13s (transform 220ms, setup 0ms, collect 10.37s, tests 16.51s, environment 1ms, prepare 1.05s)
+ Test Files  10 passed (10)
+      Tests  39 passed (39)
+   Start at  18:42:57
+   Duration  45.87s (tests 57%, import 42%)
 
 
 > goldenhour-client@1.0.0 test
 > vitest run
 
 
- RUN  v3.2.7 C:/Users/potla/Desktop/emergency_ambulance dispatch/client
+ RUN  v5.1.2 C:/Users/potla/Desktop/emergency_ambulance dispatch/client
 
- ✓ src/App.test.jsx (1 test) 80ms
+ ✓ src/App.test.jsx (3 tests) 227ms
 
  Test Files  1 passed (1)
-      Tests  1 passed (1)
-   Start at  16:39:00
-   Duration  6.13s (transform 107ms, setup 0ms, collect 3.16s, tests 80ms, environment 1.56s, prepare 865ms)
+      Tests  3 passed (3)
+   Start at  18:43:44
+   Duration  5.13s (import 64%, environment 28%, tests 5%, transform 3%)
 ```
 
-### 2. `npm run build`
+### 3. `npm run build`
 ```text
 > goldenhour@1.0.0 build
 > npm --workspace=client run build
@@ -99,56 +123,59 @@
 
 vite v7.3.8 building client environment for production...
 transforming...
-✓ 2054 modules transformed.
+✓ 2068 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                             0.57 kB │ gzip:   0.37 kB
-dist/assets/index-iqTsLywS.css             33.25 kB │ gzip:  10.39 kB
-dist/assets/x-781xHTOX.js                   0.28 kB │ gzip:   0.22 kB
-dist/assets/refresh-cw-BjVjEc4h.js          0.32 kB │ gzip:   0.23 kB
-dist/assets/StatusBadge-Dr4mmRmX.js         0.79 kB │ gzip:   0.43 kB
-dist/assets/IncidentTimeline-BQKIF4-P.js    0.89 kB │ gzip:   0.52 kB
-dist/assets/LiveMap-C4O4WbS8.js             2.45 kB │ gzip:   1.32 kB
-dist/assets/HospitalPage-BtoHZqr0.js        6.26 kB │ gzip:   2.14 kB
-dist/assets/AdminPage-CS7R7oLS.js           8.60 kB │ gzip:   2.45 kB
-dist/assets/DriverPage-DkoPZ687.js         11.31 kB │ gzip:   3.60 kB
-dist/assets/RequesterPage-CniiwIWb.js      11.38 kB │ gzip:   3.68 kB
-dist/assets/index-CFJ_Z-xc.js              62.09 kB │ gzip:  19.76 kB
+dist/index.html                             0.97 kB │ gzip:   0.51 kB
+dist/assets/index-CKSA5b20.css             52.07 kB │ gzip:  12.66 kB
+dist/assets/x-BABznXk6.js                   0.16 kB │ gzip:   0.15 kB
+dist/assets/circle-x-CxDCJrp8.js            0.20 kB │ gzip:   0.18 kB
+dist/assets/refresh-cw-Cvip_ocZ.js          0.32 kB │ gzip:   0.23 kB
+dist/assets/IncidentTimeline-z3eeXXXb.js    0.84 kB │ gzip:   0.46 kB
+dist/assets/CountdownRing-1UcItXOn.js       0.90 kB │ gzip:   0.52 kB
+dist/assets/SeverityBadge-EfaFVeLe.js       2.53 kB │ gzip:   0.92 kB
+dist/assets/HospitalPage-XTRgPbjG.js        8.35 kB │ gzip:   2.50 kB
+dist/assets/AdminPage-DzNSC6E7.js          12.05 kB │ gzip:   3.28 kB
+dist/assets/GuestSosPage-C12O9Ig1.js       14.68 kB │ gzip:   4.32 kB
+dist/assets/RequesterPage-DZu7Dagy.js      17.37 kB │ gzip:   4.57 kB
+dist/assets/DriverPage-BtVGb-jO.js         17.68 kB │ gzip:   5.08 kB
+dist/assets/index-Cw-39bXC.js              83.24 kB │ gzip:  25.19 kB
 dist/assets/vendor-leaflet-B7rZ0Bz1.js    149.43 kB │ gzip:  43.24 kB
-dist/assets/vendor-react-BeADJjhW.js      161.76 kB │ gzip:  53.05 kB
-dist/assets/vendor-recharts-Dl9zQmlC.js   395.41 kB │ gzip: 108.66 kB
-✓ built in 6.38s
+dist/assets/vendor-react-C_YoUVRf.js      180.29 kB │ gzip:  59.43 kB
+dist/assets/vendor-recharts-BUAvc2a3.js   395.41 kB │ gzip: 108.66 kB
+✓ built in 6.70s
 ```
 
-### 3. `npm run test:e2e`
+### 4. `npm run test:e2e`
 ```text
 > goldenhour@1.0.0 test:e2e
 > node tests/e2e/run-e2e.mjs
 
 [e2e] Using browser: C:\Program Files\Google\Chrome\Application\chrome.exe
 [CLIENT] 
-  VITE v7.3.8  ready in 818 ms
+  VITE v7.3.8  ready in 526 ms
 
 [CLIENT]   ➜  Local:   http://localhost:5174/
   ➜  Network: use --host to expose
 [SERVER] [db] Connected to in-memory MongoDB replica set
 [SERVER] 
 === GoldenHour Seeded Demo Accounts (Simulation Only) ===
-[SERVER] Password for all demo accounts: E2eTestPassword123!
+Password for all demo accounts: E2eTestPassword123!
   [admin    ] admin@goldenhour.demo
   [requester] requester@goldenhour.demo
   [requester] requester2@goldenhour.demo
   [driver   ] driver1@goldenhour.demo
   [driver   ] driver2@goldenhour.demo
 [SERVER]   [driver   ] driver3@goldenhour.demo
-[SERVER]   [driver   ] driver4@goldenhour.demo
-[SERVER]   [hospital ] hospital1@goldenhour.demo
+  [driver   ] driver4@goldenhour.demo
+  [hospital ] hospital1@goldenhour.demo
   [hospital ] hospital2@goldenhour.demo
-[SERVER]   [hospital ] hospital3@goldenhour.demo
-[SERVER]   [hospital ] hospital4@goldenhour.demo
+  [hospital ] hospital3@goldenhour.demo
+  [hospital ] hospital4@goldenhour.demo
 ==========================================================
 
 [SERVER] [server] GoldenHour API listening on http://localhost:4100
+[e2e] Common landing page & light/dark toggle verified (rgb(249, 250, 251) <-> rgb(2, 6, 23))
 [e2e] SOS offered to AMB-101 (driver1@goldenhour.demo)
 [e2e] Requester tab received real-time ASSIGNED update
 [e2e] Hospital accepted ICU bed (5 -> 4)
@@ -158,37 +185,10 @@ dist/assets/vendor-recharts-Dl9zQmlC.js   395.41 kB │ gzip: 108.66 kB
 [e2e] FULL BROWSER E2E FLOW PASSED SUCCESSFULLY!
 ```
 
-### 4. `npm run seed`
-```text
-> goldenhour@1.0.0 seed
-> npm --workspace=server run seed
-
-
-> goldenhour-server@1.0.0 seed
-> node src/seed/runSeed.js
-
-[seed] MONGODB_URI is empty; seeded ephemeral in-memory replica set. Note: in-memory DB stops when this script exits; start `npm run dev` to auto-seed the live dev instance.
-
-=== GoldenHour Seeded Demo Accounts (Simulation Only) ===
-Password for all demo accounts: 0E2dMGwBaa4f
-  [admin    ] admin@goldenhour.demo
-  [requester] requester@goldenhour.demo
-  [requester] requester2@goldenhour.demo
-  [driver   ] driver1@goldenhour.demo
-  [driver   ] driver2@goldenhour.demo
-  [driver   ] driver3@goldenhour.demo
-  [driver   ] driver4@goldenhour.demo
-  [hospital ] hospital1@goldenhour.demo
-  [hospital ] hospital2@goldenhour.demo
-  [hospital ] hospital3@goldenhour.demo
-  [hospital ] hospital4@goldenhour.demo
-==========================================================
-```
-
 ---
 
 ## Unverified Items
-1. **External MongoDB URI (`MONGODB_URI`)**: Connecting to an external MongoDB Atlas or self-hosted replica set was not tested; all automated tests and dev verification ran against the built-in `MongoMemoryReplSet`.
-2. **External OpenStreetMap Raster Tile Rendering**: The headless E2E test ran inside a network-isolated sandbox where Leaflet map containers, pins, and polylines rendered cleanly, while external `tile.openstreetmap.org` image downloads require client internet access.
-3. **Production HTTPS `COOKIE_SECURE=true` Behind Reverse Proxy**: Verified `httpOnly` and `SameSite=Lax` cookies over HTTP localhost; `Secure` cookie delivery over TLS was not tested in this local environment.
-4. **Wall-Clock 20s Sleep Test**: The 20s expiry behavior was verified by persisting `offerExpiresAt` in MongoDB (`+20s` checked in assertions) and testing expired `offerExpiresAt` rejection + startup sweeper recovery without waiting 20 real wall-clock seconds in CI.
+1. **Live External OSRM Endpoint (`router.project-osrm.org`)**: OSRM road routing, caching, throttling, and fallback were verified in `server/tests/routing.test.js` using mocked `fetch`; live HTTP calls to an external OSRM server were not executed in the offline sandbox.
+2. **External `MONGODB_URI` & Production TLS (`COOKIE_SECURE=true`)**: All automated tests and dev runs used `MongoMemoryReplSet`; external MongoDB replica sets and HTTPS cookie delivery were not tested here.
+3. **Web Audio Playback Audibility & Browser Geolocation Prompt**: `playOfferAlertTone()` and `navigator.geolocation.getCurrentPosition()` were verified for error-free execution/fallback in headless browsers, while physical speaker output and real device GPS permission prompts were not verified manually.
+4. **Live OpenStreetMap Raster Tiles**: Offline sandbox prevented fetching external tile PNGs from `tile.openstreetmap.org` during headless E2E, though Leaflet containers, markers, and polylines rendered cleanly.

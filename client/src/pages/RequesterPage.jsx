@@ -4,6 +4,8 @@ import { apiFetch } from '../lib/api.js';
 import { getSocket } from '../lib/socket.js';
 import { LiveMap } from '../components/LiveMap.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
+import { SeverityBadge } from '../components/SeverityBadge.jsx';
+import { CountdownRing } from '../components/CountdownRing.jsx';
 import { IncidentTimeline } from '../components/IncidentTimeline.jsx';
 
 const EMERGENCY_TYPES = [
@@ -359,9 +361,12 @@ export function RequesterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 disabled:opacity-60 text-white font-bold tracking-wide shadow-lg shadow-red-600/20 transition"
+              className="w-full py-4 px-5 rounded-2xl bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 disabled:opacity-60 text-white text-base sm:text-lg font-extrabold tracking-wide shadow-xl shadow-red-600/30 flex items-center justify-center gap-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400 transition"
             >
-              {submitting ? 'Dispatching Nearest Ambulance...' : 'REQUEST AMBULANCE (SIMULATION)'}
+              <Siren className="w-5 h-5" aria-hidden="true" />
+              <span>
+                {submitting ? 'Dispatching Nearest Ambulance...' : 'REQUEST AMBULANCE (SIMULATION)'}
+              </span>
             </button>
           </form>
 
@@ -398,10 +403,13 @@ export function RequesterPage() {
                 <StatusBadge status={incident.status} />
               </div>
 
-              <div>
-                <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
-                <div className="text-xs text-gray-600 dark:text-slate-400 mt-0.5">
-                  Severity: {incident.severity} • {incident.address || 'Pinned location'}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="text-lg font-bold text-gray-900 dark:text-white">{incident.emergencyType}</div>
+                  <SeverityBadge severity={incident.severity} />
+                </div>
+                <div className="text-xs text-gray-600 dark:text-slate-400">
+                  {incident.address || 'Pinned location'}
                 </div>
               </div>
 
@@ -423,11 +431,18 @@ export function RequesterPage() {
               )}
 
               {incident.status === 'OFFERED' && secondsLeft !== null && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-200 text-xs flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
-                  <span>
-                    Awaiting unit <strong>{incident.offeredAmbulanceId?.callSign}</strong> ({secondsLeft}s before auto-reassignment)
+                <div
+                  role="region"
+                  aria-live="polite"
+                  className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-200 text-xs flex items-center justify-between gap-2"
+                >
+                  <span className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                    <span>
+                      Awaiting unit <strong>{incident.offeredAmbulanceId?.callSign}</strong> ({secondsLeft}s before auto-reassignment)
+                    </span>
                   </span>
+                  <CountdownRing secondsLeft={secondsLeft} totalSeconds={20} label="Unit offer countdown" />
                 </div>
               )}
 
@@ -504,7 +519,7 @@ export function RequesterPage() {
                 </div>
               )}
 
-              {['REQUESTED', 'OFFERED', 'ASSIGNED', 'ARRIVED'].includes(incident.status) && (
+              {['REQUESTED', 'OFFERED', 'ASSIGNED', 'ARRIVED', 'NO_AMBULANCE'].includes(incident.status) && (
                 <button
                   type="button"
                   onClick={handleCancel}
