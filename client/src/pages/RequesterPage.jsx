@@ -28,6 +28,9 @@ export function RequesterPage() {
   const [severity, setSeverity] = useState('HIGH');
   const [address, setAddress] = useState('Dwaraka Nagar, Visakhapatnam');
   const [notes, setNotes] = useState('');
+  const [ageGroup, setAgeGroup] = useState('');
+  const [consciousness, setConsciousness] = useState('');
+  const [breathing, setBreathing] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(null);
 
   const fetchActive = useCallback(async () => {
@@ -126,6 +129,11 @@ export function RequesterPage() {
     setError('');
     setSubmitting(true);
     try {
+      const patientDetails = {};
+      if (ageGroup) patientDetails.ageGroup = ageGroup;
+      if (consciousness) patientDetails.consciousness = consciousness;
+      if (breathing) patientDetails.breathing = breathing;
+
       const data = await apiFetch('/api/incidents', {
         method: 'POST',
         body: {
@@ -135,6 +143,7 @@ export function RequesterPage() {
           severity,
           address,
           notes,
+          ...(Object.keys(patientDetails).length > 0 ? { patientDetails } : {}),
         },
       });
       setIncident(data.incident);
@@ -281,6 +290,64 @@ export function RequesterPage() {
               />
             </div>
 
+            <fieldset className="p-3.5 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-800 space-y-2.5">
+              <legend className="text-xs font-semibold text-gray-700 dark:text-slate-300 px-1">
+                Patient Pre-Arrival Details (optional — shared only with assigned unit &amp; hospital)
+              </legend>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label htmlFor="sos-age" className="block text-[11px] text-gray-600 dark:text-slate-400 mb-1">
+                    Age Group
+                  </label>
+                  <select
+                    id="sos-age"
+                    value={ageGroup}
+                    onChange={(e) => setAgeGroup(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-gray-300 text-xs text-gray-900 dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="INFANT">Infant</option>
+                    <option value="CHILD">Child</option>
+                    <option value="ADULT">Adult</option>
+                    <option value="SENIOR">Senior</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="sos-consciousness" className="block text-[11px] text-gray-600 dark:text-slate-400 mb-1">
+                    Consciousness
+                  </label>
+                  <select
+                    id="sos-consciousness"
+                    value={consciousness}
+                    onChange={(e) => setConsciousness(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-gray-300 text-xs text-gray-900 dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="ALERT">Alert</option>
+                    <option value="VERBAL">Verbal</option>
+                    <option value="PAIN">Pain</option>
+                    <option value="UNRESPONSIVE">Unresponsive</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="sos-breathing" className="block text-[11px] text-gray-600 dark:text-slate-400 mb-1">
+                    Breathing
+                  </label>
+                  <select
+                    id="sos-breathing"
+                    value={breathing}
+                    onChange={(e) => setBreathing(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-lg bg-white border border-gray-300 text-xs text-gray-900 dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+                  >
+                    <option value="">Unspecified</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="LABORED">Labored</option>
+                    <option value="ABSENT">Absent</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
             <div className="flex items-center justify-between text-xs text-gray-600 dark:text-slate-400 bg-gray-50 dark:bg-slate-950 px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-800">
               <span className="flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-red-600 dark:text-red-400" aria-hidden="true" />
@@ -374,6 +441,24 @@ export function RequesterPage() {
                   </div>
                 </div>
               )}
+
+              {incident.patientDetails &&
+                (incident.patientDetails.ageGroup ||
+                  incident.patientDetails.consciousness ||
+                  incident.patientDetails.breathing) && (
+                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 text-xs space-y-1">
+                    <div className="font-semibold text-gray-700 dark:text-slate-300">Patient Pre-Arrival</div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px] text-gray-600 dark:text-slate-400">
+                      {incident.patientDetails.ageGroup && <span>Age: {incident.patientDetails.ageGroup}</span>}
+                      {incident.patientDetails.consciousness && (
+                        <span>• Consciousness: {incident.patientDetails.consciousness}</span>
+                      )}
+                      {incident.patientDetails.breathing && (
+                        <span>• Breathing: {incident.patientDetails.breathing}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               {activeAmb && (
                 <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 dark:bg-slate-950 dark:border-slate-800 space-y-1">

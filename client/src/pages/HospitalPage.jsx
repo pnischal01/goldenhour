@@ -222,6 +222,28 @@ export function HospitalPage() {
                         </span>
                       )}
                     </div>
+                    {inc.patientDetails &&
+                      (inc.patientDetails.ageGroup ||
+                        inc.patientDetails.consciousness ||
+                        inc.patientDetails.breathing) && (
+                        <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                          {inc.patientDetails.ageGroup && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-500/30">
+                              Age: {inc.patientDetails.ageGroup}
+                            </span>
+                          )}
+                          {inc.patientDetails.consciousness && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-500/30">
+                              Consciousness: {inc.patientDetails.consciousness}
+                            </span>
+                          )}
+                          {inc.patientDetails.breathing && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-500/30">
+                              Breathing: {inc.patientDetails.breathing}
+                            </span>
+                          )}
+                        </div>
+                      )}
                   </div>
 
                   {inc.hospitalStatus === 'REQUESTED' && (

@@ -167,6 +167,7 @@ export async function createSosIncident({
   severity = 'HIGH',
   notes = '',
   address = '',
+  patientDetails = null,
   offerTimeoutMs = env.offerTimeoutMs,
 }) {
   const existingActive = await Incident.findOne({
@@ -183,6 +184,14 @@ export async function createSosIncident({
     );
   }
 
+  const normalizedPatient = patientDetails
+    ? {
+        ageGroup: patientDetails.ageGroup || null,
+        consciousness: patientDetails.consciousness || null,
+        breathing: patientDetails.breathing || null,
+      }
+    : undefined;
+
   let incident;
   try {
     incident = await Incident.create({
@@ -193,6 +202,7 @@ export async function createSosIncident({
       maxRetries: env.maxDispatchRetries,
       notes,
       address,
+      ...(normalizedPatient ? { patientDetails: normalizedPatient } : {}),
       status: 'REQUESTED',
       location: {
         type: 'Point',

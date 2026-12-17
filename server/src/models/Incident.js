@@ -44,6 +44,10 @@ export const SEVERITY_PRIORITY = {
   MODERATE: 3,
 };
 
+export const AGE_GROUPS = ['INFANT', 'CHILD', 'ADULT', 'SENIOR'];
+export const CONSCIOUSNESS_LEVELS = ['ALERT', 'VERBAL', 'PAIN', 'UNRESPONSIVE'];
+export const BREATHING_STATUSES = ['NORMAL', 'LABORED', 'ABSENT'];
+
 const incidentSchema = new mongoose.Schema(
   {
     requesterId: {
@@ -90,6 +94,23 @@ const incidentSchema = new mongoose.Schema(
       trim: true,
       maxlength: 250,
       default: '',
+    },
+    patientDetails: {
+      ageGroup: {
+        type: String,
+        enum: [...AGE_GROUPS, null],
+        default: null,
+      },
+      consciousness: {
+        type: String,
+        enum: [...CONSCIOUSNESS_LEVELS, null],
+        default: null,
+      },
+      breathing: {
+        type: String,
+        enum: [...BREATHING_STATUSES, null],
+        default: null,
+      },
     },
     status: {
       type: String,

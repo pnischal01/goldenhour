@@ -8,5 +8,8 @@ export {
   EMERGENCY_TYPES,
   VALID_TRANSITIONS,
   SEVERITY_PRIORITY,
+  AGE_GROUPS,
+  CONSCIOUSNESS_LEVELS,
+  BREATHING_STATUSES,
 } from './Incident.js';
 export { IncidentEvent } from './IncidentEvent.js';

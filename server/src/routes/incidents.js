@@ -8,11 +8,14 @@ import {
   ACTIVE_INCIDENT_STATUSES,
   EMERGENCY_TYPES,
   INCIDENT_STATUSES,
+  AGE_GROUPS,
+  CONSCIOUSNESS_LEVELS,
+  BREATHING_STATUSES,
 } from '../models/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { canAccessIncident } from '../utils/authorization.js';
+import { canAccessIncident, sanitizeIncidentForUser } from '../utils/authorization.js';
 import {
   createSosIncident,
   acceptOffer,
@@ -49,6 +52,13 @@ const createSosSchema = z.object({
   severity: z.enum(['CRITICAL', 'HIGH', 'MODERATE']).optional().default('HIGH'),
   notes: z.string().trim().max(500).optional().default(''),
   address: z.string().trim().max(250).optional().default(''),
+  patientDetails: z
+    .object({
+      ageGroup: z.enum(AGE_GROUPS).optional(),
+      consciousness: z.enum(CONSCIOUSNESS_LEVELS).optional(),
+      breathing: z.enum(BREATHING_STATUSES).optional(),
+    })
+    .optional(),
 });
 
 const statusUpdateSchema = z.object({
@@ -81,7 +91,7 @@ router.post(
         ...req.validatedBody,
       });
       return res.status(201).json({
-        incident,
+        incident: sanitizeIncidentForUser(incident, req.user),
         eta: await computeIncidentEtaSafe(incident),
       });
     } catch (err) {
@@ -106,7 +116,7 @@ router.get('/active', requireAuth, async (req, res, next) => {
         .populate('assignedHospitalId', 'name');
 
       return res.json({
-        incident: populated,
+        incident: sanitizeIncidentForUser(populated, req.user),
         eta: populated ? await computeIncidentEtaSafe(populated) : null,
         recent,
       });
@@ -130,7 +140,7 @@ router.get('/active', requireAuth, async (req, res, next) => {
       const populated = active ? await getPopulatedIncident(active._id) : null;
       return res.json({
         ambulance,
-        incident: populated,
+        incident: sanitizeIncidentForUser(populated, req.user),
         eta: populated ? await computeIncidentEtaSafe(populated) : null,
       });
     }
@@ -174,7 +184,7 @@ router.get('/:id', requireAuth, async (req, res, next) => {
     }
     const events = await IncidentEvent.find({ incidentId: incident._id }).sort({ createdAt: 1 });
     return res.json({
-      incident,
+      incident: sanitizeIncidentForUser(incident, req.user),
       eta: await computeIncidentEtaSafe(incident),
       events,
     });
@@ -190,7 +200,7 @@ router.post('/:id/accept', requireAuth, requireRole('driver'), async (req, res, 
       driverUser: req.user,
     });
     return res.json({
-      incident,
+      incident: sanitizeIncidentForUser(incident, req.user),
       eta: await computeIncidentEtaSafe(incident),
     });
   } catch (err) {
@@ -204,7 +214,7 @@ router.post('/:id/decline', requireAuth, requireRole('driver'), async (req, res,
       incidentId: req.params.id,
       driverUser: req.user,
     });
-    return res.json({ incident });
+    return res.json({ incident: sanitizeIncidentForUser(incident, req.user) });
   } catch (err) {
     return next(err);
   }
@@ -245,7 +255,7 @@ router.post(
         bedType: req.validatedBody.bedType,
         actor: req.user,
       });
-      return res.json({ incident });
+      return res.json({ incident: sanitizeIncidentForUser(incident, req.user) });
     } catch (err) {
       return next(err);
     }
@@ -264,7 +274,7 @@ router.post(
         decision: req.validatedBody.decision,
         actor: req.user,
       });
-      return res.json({ incident });
+      return res.json({ incident: sanitizeIncidentForUser(incident, req.user) });
     } catch (err) {
       return next(err);
     }

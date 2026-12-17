@@ -305,6 +305,26 @@ export function DriverPage() {
                 {incident.notes && <p className="text-xs text-gray-700 dark:text-slate-300 mt-1">{incident.notes}</p>}
               </div>
 
+              {incident.patientDetails &&
+                (incident.patientDetails.ageGroup ||
+                  incident.patientDetails.consciousness ||
+                  incident.patientDetails.breathing) && (
+                  <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30 text-xs space-y-1">
+                    <div className="font-semibold text-indigo-900 dark:text-indigo-200">
+                      Patient Pre-Arrival Info
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-[11px] text-indigo-800 dark:text-indigo-300">
+                      {incident.patientDetails.ageGroup && <span>Age: {incident.patientDetails.ageGroup}</span>}
+                      {incident.patientDetails.consciousness && (
+                        <span>Consciousness: {incident.patientDetails.consciousness}</span>
+                      )}
+                      {incident.patientDetails.breathing && (
+                        <span>Breathing: {incident.patientDetails.breathing}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
               {eta && <div className="text-xs text-cyan-700 dark:text-cyan-300">{eta.label}</div>}
 
               {incident.status === 'OFFERED' && (

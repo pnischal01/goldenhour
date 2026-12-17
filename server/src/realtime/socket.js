@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { authenticateToken, COOKIE_NAME, parseCookieHeader } from '../middleware/auth.js';
 import { Ambulance, Incident, IncidentEvent, ACTIVE_INCIDENT_STATUSES } from '../models/index.js';
-import { canAccessIncident } from '../utils/authorization.js';
+import { canAccessIncident, sanitizeIncidentForUser } from '../utils/authorization.js';
 import { computeIncidentEta, estimateEtaMinutes, getPopulatedIncident } from '../services/dispatchService.js';
 import { registerRealtimeNotifier } from './bus.js';
 
@@ -53,8 +53,13 @@ export function attachSocketServer(httpServer) {
       if (!incident?._id) return;
       const room = `incident:${incident._id.toString()}`;
       const eta = await computeIncidentEta(incident).catch(() => computeEta(incident));
+      // Strip patientDetails from room broadcast while OFFERED (unassigned driver may be listening)
+      const roomIncident =
+        incident.status === 'OFFERED'
+          ? sanitizeIncidentForUser(incident, { role: 'driver', ambulanceId: 'unassigned' })
+          : incident;
       io.to(room).emit('incident:updated', {
-        incident,
+        incident: roomIncident,
         eta,
       });
       if (incident.requesterId) {
@@ -69,8 +74,9 @@ export function attachSocketServer(httpServer) {
     },
     async emitDriverOffer(ambulanceId, incident) {
       const eta = await computeIncidentEta(incident).catch(() => computeEta(incident));
+      const sanitized = sanitizeIncidentForUser(incident, { role: 'driver', ambulanceId });
       io.to(`driver:${ambulanceId}`).emit('driver:offer', {
-        incident,
+        incident: sanitized,
         eta,
       });
     },
@@ -120,7 +126,7 @@ export function attachSocketServer(httpServer) {
         const events = await IncidentEvent.find({ incidentId: incident._id }).sort({ createdAt: 1 });
         const payload = {
           ok: true,
-          incident,
+          incident: sanitizeIncidentForUser(incident, user),
           eta: await computeIncidentEta(incident),
           events,
         };
@@ -172,7 +178,7 @@ export function attachSocketServer(httpServer) {
         const events = await IncidentEvent.find({ incidentId: incident._id }).sort({ createdAt: 1 });
         const payload = {
           ok: true,
-          incident,
+          incident: sanitizeIncidentForUser(incident, user),
           eta: await computeIncidentEta(incident),
           events,
         };
