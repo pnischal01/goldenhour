@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { seedDatabase } from './seed/seedData.js';
 import { createApp } from './app.js';
+import { startDispatchSweeper, stopDispatchSweeper } from './services/dispatchService.js';
 
 async function start() {
   const { isInMemory } = await connectDatabase();
@@ -17,12 +18,15 @@ async function start() {
   const app = createApp();
   const server = http.createServer(app);
 
+  startDispatchSweeper();
+
   server.listen(env.port, () => {
     console.log(`[server] GoldenHour API listening on http://localhost:${env.port}`);
   });
 
   const shutdown = async () => {
     console.log('\n[server] Shutting down gracefully...');
+    stopDispatchSweeper();
     server.close(async () => {
       await disconnectDatabase();
       process.exit(0);

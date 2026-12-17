@@ -146,5 +146,12 @@ const incidentSchema = new mongoose.Schema(
 
 incidentSchema.index({ location: '2dsphere' });
 incidentSchema.index({ status: 1, offerExpiresAt: 1 });
+incidentSchema.index(
+  { requesterId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: { $in: ACTIVE_INCIDENT_STATUSES } },
+  }
+);
 
 export const Incident = mongoose.model('Incident', incidentSchema);

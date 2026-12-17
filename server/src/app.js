@@ -4,6 +4,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import authRoutes from './routes/auth.js';
+import incidentRoutes from './routes/incidents.js';
+import ambulanceRoutes from './routes/ambulances.js';
 import { notFoundHandler } from './utils/errors.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -38,6 +40,8 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/incidents', incidentRoutes);
+  app.use('/api/ambulances', ambulanceRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

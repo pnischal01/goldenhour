@@ -1,0 +1,232 @@
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import {
+  Incident,
+  IncidentEvent,
+  Ambulance,
+  ACTIVE_INCIDENT_STATUSES,
+  EMERGENCY_TYPES,
+  INCIDENT_STATUSES,
+} from '../models/index.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
+import { validateBody } from '../middleware/validate.js';
+import { AppError } from '../utils/errors.js';
+import { canAccessIncident } from '../utils/authorization.js';
+import {
+  createSosIncident,
+  acceptOffer,
+  declineOffer,
+  transitionIncidentStatus,
+  getPopulatedIncident,
+  estimateEtaMinutes,
+} from '../services/dispatchService.js';
+import { env } from '../config/env.js';
+
+const router = express.Router();
+
+const sosLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: env.nodeEnv === 'test' ? 500 : 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      message: 'Too many SOS requests, please wait a moment.',
+      code: 'RATE_LIMITED',
+    },
+  },
+});
+
+const createSosSchema = z.object({
+  lng: z.number().finite().min(-180).max(180),
+  lat: z.number().finite().min(-90).max(90),
+  emergencyType: z.enum(EMERGENCY_TYPES),
+  severity: z.enum(['CRITICAL', 'HIGH', 'MODERATE']).optional().default('HIGH'),
+  notes: z.string().trim().max(500).optional().default(''),
+  address: z.string().trim().max(250).optional().default(''),
+});
+
+const statusUpdateSchema = z.object({
+  status: z.enum(INCIDENT_STATUSES),
+});
+
+function computeIncidentEta(incident) {
+  const amb = incident.assignedAmbulanceId || incident.offeredAmbulanceId;
+  const ambCoords = amb?.location?.coordinates;
+  if (!ambCoords) return null;
+
+  if (incident.status === 'TRANSPORTING' && incident.assignedHospitalId?.location?.coordinates) {
+    return estimateEtaMinutes(ambCoords, incident.assignedHospitalId.location.coordinates);
+  }
+  if (['OFFERED', 'ASSIGNED'].includes(incident.status)) {
+    return estimateEtaMinutes(ambCoords, incident.location?.coordinates);
+  }
+  return null;
+}
+
+router.post(
+  '/',
+  requireAuth,
+  requireRole('requester'),
+  sosLimiter,
+  validateBody(createSosSchema),
+  async (req, res, next) => {
+    try {
+      const incident = await createSosIncident({
+        requesterId: req.user._id,
+        ...req.validatedBody,
+      });
+      return res.status(201).json({
+        incident,
+        eta: computeIncidentEta(incident),
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.get('/active', requireAuth, async (req, res, next) => {
+  try {
+    if (req.user.role === 'requester') {
+      const active = await Incident.findOne({
+        requesterId: req.user._id,
+        status: { $in: ACTIVE_INCIDENT_STATUSES },
+      }).select('_id');
+
+      const populated = active ? await getPopulatedIncident(active._id) : null;
+      const recent = await Incident.find({ requesterId: req.user._id })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate('assignedAmbulanceId', 'callSign vehicleType')
+        .populate('assignedHospitalId', 'name');
+
+      return res.json({
+        incident: populated,
+        eta: populated ? computeIncidentEta(populated) : null,
+        recent,
+      });
+    }
+
+    if (req.user.role === 'driver') {
+      if (!req.user.ambulanceId) {
+        return res.json({ ambulance: null, incident: null, eta: null });
+      }
+      const ambulance = await Ambulance.findById(req.user.ambulanceId);
+      const active = await Incident.findOne({
+        $or: [
+          { offeredAmbulanceId: req.user.ambulanceId, status: 'OFFERED' },
+          {
+            assignedAmbulanceId: req.user.ambulanceId,
+            status: { $in: ['ASSIGNED', 'ARRIVED', 'TRANSPORTING'] },
+          },
+        ],
+      }).select('_id');
+
+      const populated = active ? await getPopulatedIncident(active._id) : null;
+      return res.json({
+        ambulance,
+        incident: populated,
+        eta: populated ? computeIncidentEta(populated) : null,
+      });
+    }
+
+    if (req.user.role === 'hospital') {
+      if (!req.user.hospitalId) {
+        return res.json({ incidents: [] });
+      }
+      const incidents = await Incident.find({
+        $or: [
+          { requestedHospitalId: req.user.hospitalId, hospitalStatus: 'REQUESTED' },
+          { assignedHospitalId: req.user.hospitalId, status: { $in: ACTIVE_INCIDENT_STATUSES } },
+        ],
+      })
+        .sort({ createdAt: -1 })
+        .populate('assignedAmbulanceId', 'callSign vehicleType location')
+        .populate('requesterId', 'name phone');
+
+      return res.json({ incidents });
+    }
+
+    // Admin
+    const incidents = await Incident.find({ status: { $in: ACTIVE_INCIDENT_STATUSES } })
+      .sort({ createdAt: -1 })
+      .populate('assignedAmbulanceId', 'callSign vehicleType status location')
+      .populate('assignedHospitalId', 'name');
+    return res.json({ incidents });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/:id', requireAuth, async (req, res, next) => {
+  try {
+    const incident = await getPopulatedIncident(req.params.id);
+    if (!incident) {
+      throw new AppError('Incident not found', 404, 'INCIDENT_NOT_FOUND');
+    }
+    if (!canAccessIncident(req.user, incident)) {
+      throw new AppError('You are not authorized to view this incident', 403, 'FORBIDDEN');
+    }
+    const events = await IncidentEvent.find({ incidentId: incident._id }).sort({ createdAt: 1 });
+    return res.json({
+      incident,
+      eta: computeIncidentEta(incident),
+      events,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/:id/accept', requireAuth, requireRole('driver'), async (req, res, next) => {
+  try {
+    const incident = await acceptOffer({
+      incidentId: req.params.id,
+      driverUser: req.user,
+    });
+    return res.json({
+      incident,
+      eta: computeIncidentEta(incident),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/:id/decline', requireAuth, requireRole('driver'), async (req, res, next) => {
+  try {
+    const incident = await declineOffer({
+      incidentId: req.params.id,
+      driverUser: req.user,
+    });
+    return res.json({ incident });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch(
+  '/:id/status',
+  requireAuth,
+  requireRole('driver', 'requester', 'admin'),
+  validateBody(statusUpdateSchema),
+  async (req, res, next) => {
+    try {
+      const incident = await transitionIncidentStatus({
+        incidentId: req.params.id,
+        nextStatus: req.validatedBody.status,
+        actor: req.user,
+      });
+      return res.json({
+        incident,
+        eta: computeIncidentEta(incident),
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+export default router;
