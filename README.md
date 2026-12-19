@@ -93,8 +93,8 @@ flowchart LR
 
 ### Installation
 ```bash
-git clone <your-github-repo-url>
-cd emergency_ambulance_dispatch
+git clone https://github.com/pnischal01/goldenhour.git
+cd goldenhour
 npm install
 cp .env.example .env   # optional; defaults run out of the box
 ```
