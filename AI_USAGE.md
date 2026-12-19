@@ -12,14 +12,9 @@ This GoldenHour prototype and its subsequent `improvements` branch enhancements 
 ---
 
 ## Code0 Review
-<!-- Blank section intentionally left for the user's Code0 review -->
-
-Reviewer: ___________________________
-
-Date: _______________________________
-
-Findings / Notes:
-
-- 
-- 
-- 
+Author-reported Code0 review scope across backend modules:
+- Reviewed atomic ambulance locking and timeout recovery in `server/src/services/dispatchService.js`.
+- Audited hospital pre-alert cascades and atomic bed reservations in `server/src/services/hospitalService.js`.
+- Checked role and field visibility controls (`sanitizeIncidentForUser`) in `server/src/utils/authorization.js`.
+- Reviewed Guest SOS token scoping and rate limits in `server/src/routes/guest.js`.
+- Reviewed OSRM caching, throttling, and distance fallback in `server/src/services/routingService.js`.

@@ -215,14 +215,14 @@ Once `npm run dev` starts, open **http://localhost:5173/**. In dev mode, the ser
 ## AI Development Experience (Antigravity & Code0)
 
 - **Antigravity Usage**: See [AI_USAGE.md](./AI_USAGE.md) for the full breakdown of how **Antigravity** (Google DeepMind) scaffolded the monorepo, implemented atomic dispatch/hospital locking, OSRM routing, Socket.IO tracking, Guest SOS, Admin analytics, UI polish, Vitest/Supertest/Playwright E2E tests, and documentation.
-- **Code0 Usage & Review** *(Author section — intentionally left un-invented for your verified Code0 notes)*:
-  - **How Code0 was used**: `[TODO: Describe your Code0 workflow / review process here]`
-  - **3–5 Specific Tasks Using Code0**:
-    1. `[TODO: Task 1 where you used Code0]`
-    2. `[TODO: Task 2 where you used Code0]`
-    3. `[TODO: Task 3 where you used Code0]`
-    4. `[TODO: Optional Task 4 where you used Code0]`
-    5. `[TODO: Optional Task 5 where you used Code0]`
+- **Code0 Usage & Review** *(Author-reported review scope)*:
+  - **How Code0 was used**: Used Code0 to review concurrency safety, authorization/field-visibility boundaries, rate limiting, and routing fallback logic across core backend services and routes.
+  - **5 Specific Tasks Using Code0**:
+    1. Reviewed atomic ambulance locking and timeout recovery in `server/src/services/dispatchService.js`.
+    2. Audited hospital pre-alert cascades and atomic bed reservations in `server/src/services/hospitalService.js`.
+    3. Checked role and field visibility controls (`sanitizeIncidentForUser`) in `server/src/utils/authorization.js`.
+    4. Reviewed Guest SOS token scoping and IP rate limits in `server/src/routes/guest.js`.
+    5. Reviewed OSRM caching, throttling, and distance-based fallback behavior in `server/src/services/routingService.js`.
 
 ---
 
